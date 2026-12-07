@@ -1,4 +1,4 @@
-// Keeps the app itself available offline. Forecasts are cached by the page.
+﻿// Keeps the app itself available offline. Forecasts are cached by the page.
 const V = 'wx-v7';
 const SHELL = ['./', 'index.html', 'manifest.webmanifest', 'icon.svg', 'icon-192.png', 'icon-512.png'];
 self.addEventListener('install', e => { e.waitUntil(caches.open(V).then(c => c.addAll(SHELL)).then(() => self.skipWaiting())); });
