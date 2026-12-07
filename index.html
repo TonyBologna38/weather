@@ -51,7 +51,7 @@ button{background:none;border:0;cursor:pointer;padding:0}
 .chips{display:flex;flex-wrap:wrap;gap:6px;margin-bottom:6px}
 .chips button{padding:6px 12px;border-radius:999px;background:rgba(255,255,255,.13);font-size:14px}
 .chips button.on{background:#fff;color:#111}
-.pv label{display:grid;grid-template-columns:5.6em minmax(0,1fr) 4.4em;align-items:center;gap:8px;font-size:14px;color:var(--soft);min-height:36px}
+.pv label{display:grid;grid-template-columns:5.6em minmax(0,1fr) 5.2em;align-items:center;gap:8px;font-size:14px;color:var(--soft);min-height:36px}
 .pv label b{font-weight:500;color:#fff;text-align:right}
 .pv input[type=range]{width:100%;accent-color:#fff}
 .note{background:var(--panel);border-radius:16px;padding:12px 14px;margin-top:12px;display:flex;gap:10px;align-items:center}
@@ -275,14 +275,23 @@ function conditions(d){
   const c = d.current, dl = d.daily, kind = wmo(c.weather_code)[1];
   const n = demo ? demo.mins : mins(c.time), sr = mins(dl.sunrise[0]), ss = mins(dl.sunset[0]);
   const phase = (n < sr - 40 || n > ss + 40) ? 'night' : n < sr + 50 ? 'dawn' : n > ss - 50 ? 'dusk' : 'day';
+  // where the sun and moon are: elevation -1..1 (0 = on the horizon) and how far across the sky (0 = rising, 1 = setting)
+  const dayLen = Math.max(60, ss - sr);
+  const sunE = n >= sr && n <= ss ? Math.sin(Math.PI * (n - sr) / dayLen) : -Math.sin(Math.PI * (((n - ss) % 1440 + 1440) % 1440) / (1440 - dayLen));
+  // moon phase from a known new moon (6 Jan 2000, 18:14 UTC); the moon follows the sun's path, a phase's worth of a day behind
+  const ms = Date.now() + (n - mins(c.time)) * 60000, SYN = 29.530589;
+  const mp = demo && demo.mp != null ? demo.mp : (((ms / 864e5 - 10962.7597) % SYN) + SYN) % SYN / SYN;
+  const mt = ((n - sr - mp * 1440) % 1440 + 1440) % 1440;
+  const sky = {sunE, sunAz: clamp((n - sr) / dayLen, 0, 1), am: n < (sr + ss) / 2, mp, mIll: (1 - Math.cos(2 * Math.PI * mp)) / 2,
+    moonE: mt <= dayLen ? Math.sin(Math.PI * mt / dayLen) : -1, moonAz: clamp(mt / dayLen, 0, 1)};
   if (demo) { const p = demo.p;
-    return {kind: p.kind, phase, night: phase === 'night', rain: p.rain || 0, snow: p.snow || 0, storm: p.kind === 'storm', fog: p.fog || 0,
+    return {...sky, kind: p.kind, phase, night: phase === 'night', rain: p.rain || 0, snow: p.snow || 0, storm: p.kind === 'storm', fog: p.fog || 0,
       wind: demo.wind, gust: demo.wind * 1.4, cloud: p.cloud, feels: demo.feels}; }
   const mm = unit === 'F' ? (c.precipitation || 0) * 25.4 : (c.precipitation || 0);
   const rateLvl = clamp(Math.log10(mm * 10 + 1) / 2, 0, 1);
   const lvl = PREC[c.weather_code] != null ? Math.max(PREC[c.weather_code], rateLvl) : 0;
   const cloudDef = {clear:8,partly:45,cloudy:95,fog:90,rain:95,snow:95,storm:100}[kind];
-  return {kind, phase, night: phase === 'night',
+  return {...sky, kind, phase, night: phase === 'night',
     rain: kind === 'rain' || kind === 'storm' ? lvl : 0, snow: kind === 'snow' ? lvl : 0,
     storm: kind === 'storm', fog: kind === 'fog' ? (c.weather_code === 48 ? .9 : .7) : 0,
     wind: toMph(c.wind_speed_10m || 0), gust: toMph(c.wind_gusts_10m || c.wind_speed_10m || 0),
@@ -290,11 +299,21 @@ function conditions(d){
 }
 
 /* ---------- the scene ---------- */
+// sky palettes; the scene blends between them by the sun's height, and a moonless night toward a moonlit one by the moon's light
 const PH = {
-  day:  {s1:'#2f73d1',s2:'#a8d8ff',far:'#86a9cc',water:'#4f8fd0',mid:'#5f9858',gnd:'#4c8240',glow:'#fff3b0',light:1},
-  dawn: {s1:'#34478a',s2:'#f7b57a',far:'#7d6f98',water:'#c99a8c',mid:'#587858',gnd:'#456a40',glow:'#ffd08a',light:.82},
-  dusk: {s1:'#262a66',s2:'#f0875a',far:'#5d4c7c',water:'#a06a7c',mid:'#3d5946',gnd:'#324b38',glow:'#ffb070',light:.75},
-  night:{s1:'#060d26',s2:'#1e2c58',far:'#1b2646',water:'#1a2a4e',mid:'#172b28',gnd:'#12241e',glow:'#e8eefc',light:.45}};
+  day:  {s1:'#2f73d1',s2:'#a8d8ff',deep:'#0f2318',glow:'#fff3b0',grey:'#8a939e',cloud:'#f4f8fc',cdk:'#5a6372'},
+  dawn: {s1:'#34478a',s2:'#f7b57a',deep:'#1d1128',glow:'#ffd08a',grey:'#7e8592',cloud:'#f1d3cf',cdk:'#5a6372'},
+  dusk: {s1:'#262a66',s2:'#f0875a',deep:'#1d1128',glow:'#ffb070',grey:'#7e8592',cloud:'#efc2b8',cdk:'#5a6372'},
+  night:{s1:'#03060f',s2:'#0c1430',deep:'#020309',glow:'#e8eefc',grey:'#10141c',cloud:'#262c40',cdk:'#14182a'},
+  moon: {s1:'#0b1636',s2:'#26386c',deep:'#060a17',glow:'#e8eefc',grey:'#1c2230',cloud:'#46517a',cdk:'#222a40'}};
+const sstep = (a, b, x) => { const t = clamp((x - a) / (b - a), 0, 1); return t * t * (3 - 2 * t); };
+const blendPal = (a, b, t) => Object.fromEntries(Object.keys(a).map(k => [k, mix(a[k], b[k], t)]));
+function skyPal(w){
+  const moonLight = w.moonE > 0 ? w.mIll * sstep(0, .35, w.moonE) : 0;   // full moon high up = brightest night
+  const nightP = blendPal(PH.night, PH.moon, moonLight), gold = w.am ? PH.dawn : PH.dusk, e = w.sunE;
+  const pal = e >= .4 ? PH.day : e >= 0 ? blendPal(gold, PH.day, sstep(0, .4, e)) : e > -.22 ? blendPal(nightP, gold, sstep(-.22, 0, e)) : nightP;
+  return {...pal, moonLight, dark: 1 - sstep(-.14, .06, e)};
+}
 const gy = x => 246 + 5*Math.sin(x/70 + 1) + Math.max(0, x-180) * 0.035;   // ground line in scene units
 const FX = 344, FK = .84, FIRE = 292, TENT = 232;
 const greyOf = w => clamp(w.cloud/100*.55 + w.rain*.25 + w.snow*.15 + (w.storm ? .2 : 0) + w.fog*.3, 0, .85);
@@ -438,51 +457,67 @@ function person(o, w, L){
 }
 
 function scene(d){
-  const w = conditions(d), P = PH[w.phase], g = greyOf(w), night = w.night;
-  const target = night ? '#141922' : w.storm ? '#4a5262' : '#8a939e';
+  const w = conditions(d), P = skyPal(w), g = greyOf(w), dark = P.dark, night = dark > .5, ML = P.moonLight;
+  const target = w.storm ? mix(P.grey, '#262c38', .45) : P.grey;
   const s1 = mix(P.s1, target, g), s2 = mix(P.s2, target, g);
   // layered silhouette style: each layer slides from the horizon colour toward a deep tone the nearer it is,
   // objects are near-solid shapes in that deep tone, edged with light from the sun, moon or fire
-  const deep = mix(s1, {day:'#0f2318', dawn:'#1d1128', dusk:'#1d1128', night:'#04060d'}[w.phase], .8);
+  const deep = mix(s1, P.deep, .8);
   const layer = t => mix(s2, deep, t);
   const far = layer(.5), water = mix(s2, s1, .3);
   let mid = layer(.72), gnd = layer(.88);
-  if (w.snow) { const sc = night ? '#5a6684' : '#dde5ef', k = .45 + w.snow*.35; mid = mix(mid, sc, k*.8); gnd = mix(gnd, sc, k); }
+  if (w.snow) { const sc = mix('#dde5ef', '#3e4862', dark * (1 - ML * .5)), k = .45 + w.snow*.35; mid = mix(mid, sc, k*.8); gnd = mix(gnd, sc, k); }
   setBg(mix(deep, s1, .3));
   const L = c => mix(deep, c, .14), tint = (c, k = .5) => mix(deep, c, k);
   const o = outfit(w);
   let seed = 11; const rnd = () => (seed = seed * 16807 % 2147483647) / 2147483647;
-  const W = 400, H = 300, sunUp = w.cloud < 88 && w.rain < .5 && !w.storm;
+  const W = 400, H = 300, clearish = w.cloud < 88 && w.rain < .5 && !w.storm;
   const burning = !w.rain && !w.snow && w.wind < 30 && (o.tier !== 'hot' || w.phase !== 'day');
   const fy = gy(FIRE) + 5;
-  // shadows fall away from the sun by day and from the fire by night
-  let sx = 300, sy = 62;
-  if (!night && w.phase !== 'day') { sx = 252; sy = 120; }   // low sun, half behind the peaks
-  const shOp = night ? (burning ? .32 : .12) : .3 * (1 - w.cloud/100*.75);
-  const shadow = (x, y, base) => { const lx = night ? FIRE : sx, len = night ? (burning ? 16 : 0) : w.phase === 'day' ? 9 : 30, dir = Math.sign(x - lx) || 1;
+  // the sun and moon travel one arc across the sky, rising behind the camp pine and setting behind the right-hand peaks
+  const sx = 200 + 185 * w.sunAz, sy = 158 - 108 * w.sunE, mx = 200 + 185 * w.moonAz, my = 158 - 108 * w.moonE;
+  const moonUp = w.moonE > 0, low = 1 - sstep(.05, .45, w.sunE);   // low = how close the sun is to the horizon
+  // shadows fall away from the sun by day (longer when it is low), from the fire or the moon by night
+  const shOp = night ? (burning ? .32 : .06 + .16 * ML) : .3 * (1 - w.cloud/100*.75) * (.45 + .55 * sstep(-.05, .2, w.sunE));
+  const shadow = (x, y, base) => { const lx = night ? (burning ? FIRE : mx) : sx, len = night ? (burning ? 16 : 22 * ML) : 9 + 24 * low, dir = Math.sign(x - lx) || 1;
     return `<ellipse cx="${(x + dir*len*.5).toFixed(1)}" cy="${y.toFixed(1)}" rx="${(base + len*.5).toFixed(1)}" ry="2.8" fill="#000" opacity="${shOp.toFixed(2)}"/>`; };
   // rim light: a copy of a shape in the light's colour, nudged toward the light, peeking out from behind it
-  const lit = night ? (burning ? {x: FIRE, y: fy - 10, c: '#ff9a4a'} : {x: sx, y: 0, c: '#9fb2d8'})
-    : {x: sx, y: sy, c: w.phase === 'day' ? mix(P.glow, '#ffffff', .35) : P.glow};
-  const rimOp = night ? (burning ? .95 : w.cloud < 70 ? .5 : .22) : clamp(1 - w.cloud/100*.7 - w.rain*.3, .22, 1);
+  const lit = night ? (burning ? {x: FIRE, y: fy - 10, c: '#ff9a4a'} : {x: moonUp ? mx : sx, y: moonUp ? my : 0, c: '#b4c4ea'})
+    : {x: sx, y: sy, c: mix(mix(P.glow, '#ffffff', .35), P.glow, low)};
+  const rimOp = night ? (burning ? .95 : clamp((.14 + .62 * ML) * (1 - w.cloud/100*.6), .08, .76))
+    : clamp(1 - w.cloud/100*.7 - w.rain*.3, .22, 1) * (.5 + .5 * sstep(-.06, .12, w.sunE));
   const rim = (svg, x, y, k = 1) => { const dx = (Math.sign(lit.x - x) || 1) * .9 * k, dy = (lit.y < y ? -.9 : .2) * k;
     const fall = night && burning ? clamp(1.15 - Math.hypot(x - lit.x, (y - lit.y) * .5) / 150, .08, 1) : 1;   // firelight fades with distance
     return `<g class="rim" style="--rc:${lit.c}" opacity="${(rimOp * fall).toFixed(2)}" transform="translate(${dx.toFixed(2)} ${dy.toFixed(2)})">${svg}</g>${svg}`; };
   // back layer: sky, sun or moon, stars
   let b = `<defs><linearGradient id="sg" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="${s1}"/><stop offset=".62" stop-color="${s2}"/></linearGradient>`
-    + `<mask id="mm"><rect width="400" height="300" fill="#fff"/><circle cx="312" cy="50" r="15" fill="#000"/></mask></defs><rect width="${W}" height="${H}" fill="url(#sg)"/>`;
-  if (night && w.cloud < 70) for (let i=0;i<60;i++) b += `<circle class="tw" style="animation-delay:-${(rnd()*3).toFixed(2)}s;animation-duration:${(1.8+rnd()*2.5).toFixed(1)}s" cx="${r(rnd()*W)}" cy="${r(rnd()*150)}" r="${(rnd()*1.1+.4).toFixed(1)}" fill="#fff"/>`;
-  if (sunUp) {
-    const dim = 1 - w.cloud/100*.6;
-    if (w.phase === 'day') b += `<circle class="pulse" opacity=".2" cx="${sx}" cy="${sy}" r="52" fill="${P.glow}"/><g class="rays" opacity="${(.5*dim).toFixed(2)}">${Array.from({length:12}, (_,i) => { const a = i*Math.PI/6; return `<path d="M${(sx+Math.cos(a)*30).toFixed(1)} ${(sy+Math.sin(a)*30).toFixed(1)}L${(sx+Math.cos(a)*44).toFixed(1)} ${(sy+Math.sin(a)*44).toFixed(1)}" stroke="#ffe48a" stroke-width="3" stroke-linecap="round"/>`; }).join('')}</g><circle cx="${sx}" cy="${sy}" r="22" fill="#ffd65a" opacity="${(.6+.4*dim).toFixed(2)}"/>`;
-    else if (night) b += `<circle class="pulse" opacity=".2" cx="${sx}" cy="${sy-6}" r="38" fill="#fff"/><circle cx="${sx}" cy="${sy-6}" r="17" fill="#f4f1d6" mask="url(#mm)" opacity="${(.5+.5*dim).toFixed(2)}"/>`;
-    else b += `<circle class="pulse" opacity=".2" cx="${sx}" cy="${sy}" r="70" fill="${P.glow}"/><circle cx="${sx}" cy="${sy}" r="26" fill="${P.glow}" opacity="${(.6+.4*dim).toFixed(2)}"/>`;
-  } else if (w.phase === 'day') b += `<circle cx="300" cy="62" r="60" fill="#fff" opacity=".1"/>`;
+    + `</defs><rect width="${W}" height="${H}" fill="url(#sg)"/>`;
+  // stars fade in as it gets dark; a bright moon washes the faint ones out
+  const starOp = sstep(.3, 1, dark) * (1 - ML * .55) * (w.cloud < 70 ? 1 - w.cloud / 100 : 0);
+  if (starOp > .03) { let st = ''; for (let i=0;i<60;i++) st += `<circle class="tw" style="animation-delay:-${(rnd()*3).toFixed(2)}s;animation-duration:${(1.8+rnd()*2.5).toFixed(1)}s" cx="${r(rnd()*W)}" cy="${r(rnd()*150)}" r="${(rnd()*1.1+.4).toFixed(1)}" fill="#fff"/>`;
+    b += `<g opacity="${starOp.toFixed(2)}">${st}</g>`; }
+  const dim = 1 - w.cloud/100*.6;
+  // the moon, showing tonight's real phase: a lit limb on one side and the terminator curve on the other
+  if (w.moonE > -.06 && w.cloud < 94 && !w.storm) {
+    const R = 15, k = w.mIll, wax = w.mp < .5, tr = (R * Math.abs(Math.cos(2 * Math.PI * w.mp))).toFixed(2);
+    const vis = (.22 + .78 * dark) * (1 - w.cloud/100*.55), top = `${mx.toFixed(1)} ${(my - R).toFixed(1)}`, bot = `${mx.toFixed(1)} ${(my + R).toFixed(1)}`;
+    const lp = `M${top}A${R} ${R} 0 0 ${wax ? 1 : 0} ${bot}A${tr} ${R} 0 0 ${wax === (k > .5) ? 1 : 0} ${top}Z`;
+    if (dark > .3 && k > .15) b += `<g opacity="${(k * dark * dim).toFixed(2)}"><circle class="pulse" opacity=".2" cx="${mx.toFixed(1)}" cy="${my.toFixed(1)}" r="${r(R + 10 + 22 * k)}" fill="#fff"/></g>`;
+    b += `<circle cx="${mx.toFixed(1)}" cy="${my.toFixed(1)}" r="${R}" fill="${mix(s1, '#8a96b8', .12)}" opacity="${(.7 * dark).toFixed(2)}"/>`;   // the unlit side, faint earthshine
+    if (k > .015) b += `<clipPath id="ml"><path d="${lp}"/></clipPath><g opacity="${vis.toFixed(2)}"><path d="${lp}" fill="#f4f1d6"/><g clip-path="url(#ml)" fill="#9c9a88" opacity=".28">`
+      + `<circle cx="${(mx - 4).toFixed(1)}" cy="${(my - 5).toFixed(1)}" r="4.6"/><circle cx="${(mx + 5).toFixed(1)}" cy="${(my - 2).toFixed(1)}" r="3.4"/><circle cx="${(mx + 1).toFixed(1)}" cy="${(my + 6).toFixed(1)}" r="3"/><circle cx="${(mx - 6).toFixed(1)}" cy="${(my + 3).toFixed(1)}" r="2"/></g></g>`;
+  }
+  // the sun: white-gold and rayed when high, bigger, softer and warmer as it nears the horizon
+  if (w.sunE > -.08 && clearish) {
+    b += `<circle class="pulse" opacity=".2" cx="${sx.toFixed(1)}" cy="${sy.toFixed(1)}" r="${r(52 + 18 * low)}" fill="${P.glow}"/>`;
+    if (low < .9) b += `<g class="rays" opacity="${(.5 * dim * (1 - low)).toFixed(2)}">${Array.from({length:12}, (_,i) => { const a = i*Math.PI/6; return `<path d="M${(sx+Math.cos(a)*30).toFixed(1)} ${(sy+Math.sin(a)*30).toFixed(1)}L${(sx+Math.cos(a)*44).toFixed(1)} ${(sy+Math.sin(a)*44).toFixed(1)}" stroke="#ffe48a" stroke-width="3" stroke-linecap="round"/>`; }).join('')}</g>`;
+    b += `<circle cx="${sx.toFixed(1)}" cy="${sy.toFixed(1)}" r="${(22 + 4 * low).toFixed(1)}" fill="${mix('#ffd65a', P.glow, low)}" opacity="${(.6+.4*dim).toFixed(2)}"/>`;
+  } else if (w.sunE > 0) b += `<circle cx="${sx.toFixed(1)}" cy="${sy.toFixed(1)}" r="60" fill="#fff" opacity="${(.1 * (1 - low * .6)).toFixed(2)}"/>`;
   // front layer
   let f = `<defs><radialGradient id="fg"><stop offset="0" stop-color="#ffb35c" stop-opacity=".9"/><stop offset=".45" stop-color="#ff8a3c" stop-opacity=".35"/><stop offset="1" stop-color="#ff7a2c" stop-opacity="0"/></radialGradient>`
     + `<radialGradient id="lg"><stop offset="0" stop-color="#ffe2a0" stop-opacity=".9"/><stop offset="1" stop-color="#ffcf70" stop-opacity="0"/></radialGradient></defs>`;
   // distant mountains, hazy and snow-capped
-  const mtn = layer(.28), cap = mix(mtn, '#ffffff', night ? .14 : .4);
+  const mtn = layer(.28), cap = mix(mtn, '#ffffff', .4 - .26 * dark + .14 * ML * dark);
   f += `<path d="M90 186L150 146L176 160L214 122L240 142L268 128L300 150L332 116L362 138L384 126L400 134V186Z" fill="${mtn}"/>`
     + `<path d="M214 122L240 142L224 186ZM268 128L300 150L282 186ZM332 116L362 138L346 186ZM150 146L176 160L164 186Z" fill="#000" opacity=".1"/>`
     + `<path d="M214 122L205 130L210 129L214 133L219 129L224 131ZM268 128L262 133L266 133L270 136L274 133L278 135ZM332 116L322 125L327 124L332 129L337 124L343 126Z" fill="${cap}"/>`;
@@ -493,7 +528,10 @@ function scene(d){
   f += `<rect y="186" width="${W}" height="34" fill="${water}"/>`;
   // the peaks reflected upside down in the still parts of the lake (wind breaks the reflection up)
   if (w.wind < 20) f += `<g class="shim" opacity="${(.28 - w.wind/90).toFixed(2)}"><path transform="translate(0 372) scale(1 -1)" d="M90 186L150 146L176 160L214 122L240 142L268 128L300 150L332 116L362 138L384 126L400 134V186Z" fill="${mtn}"/></g>`;
-  if (sunUp && w.phase !== 'day') f += `<g class="shim">` + [0,1,2,3,4,5].map(i => `<rect x="${(sx - 13 + i*1.6 + rnd()*4).toFixed(1)}" y="${189 + i*4.4}" width="${(26 - i*3).toFixed(1)}" height="1.5" rx=".75" fill="${P.glow}" opacity="${(.55 - i*.07).toFixed(2)}"/>`).join('') + `</g>`;
+  // a path of light on the water under a low sun, or under the moon at night
+  const glint = (x, c, k) => `<g class="shim" opacity="${k.toFixed(2)}">` + [0,1,2,3,4,5].map(i => `<rect x="${(x - 13 + i*1.6 + rnd()*4).toFixed(1)}" y="${189 + i*4.4}" width="${(26 - i*3).toFixed(1)}" height="1.5" rx=".75" fill="${c}" opacity="${(.55 - i*.07).toFixed(2)}"/>`).join('') + `</g>`;
+  if (clearish && w.sunE > -.06 && low > .2) f += glint(sx, P.glow, low * dim);
+  if (night && moonUp && ML > .1 && w.cloud < 85) f += glint(mx, '#dfe6ff', ML * dim * .9);
   if (night && burning) f += `<ellipse cx="${FIRE}" cy="205" rx="10" ry="10" fill="#ff9a4a" opacity=".22"/>`;
   f += `<g class="shim">` + Array.from({length:9}, (_,i) => `<rect x="${r(rnd()*360)}" y="${190+i*3.4}" width="${r(20+rnd()*40)}" height="1.3" fill="#fff" opacity="${(.1+rnd()*.12).toFixed(2)}"/>`).join('') + `</g>`;
   // a canoe pulled up at the water's edge, rocking a little; faster in wind
@@ -540,13 +578,8 @@ function scene(d){
   // tent details: seam tape, a zip, stakes
   f += `<path d="M${TENT} ${tb-45}L${TENT} ${tb-31}" stroke="${tentD}" stroke-width=".8"/><path d="M${TENT+.6} ${tb-30}L240 ${tb-1}" stroke="${L('#d9c9a8')}" stroke-width=".5" opacity=".6"/>`
     + `<path d="M196 ${tb}l-2 2.6M268 ${tb}l2 2.6M186 ${tb+2}l-.6 2.6M280 ${tb+2}l.6 2.6" stroke="${L('#b8bcc0')}" stroke-width=".9"/>`;
-  // prayer flags strung from the pine to the tent peak; they whip faster as the wind picks up
-  { const ax = 191, ay = gy(186) - 54, bx = TENT, by = tb - 45, cols = ['#4f86b0', '#e8e2d0', '#c0504d', '#5f9e5a', '#e0b84a', '#4f86b0', '#e8e2d0'];
-    const fd = clamp(1.3 - w.wind/22, .14, 1.3), fa = clamp(4 + w.wind*.6, 4, 22);
-    f += `<path d="M${ax} ${ay}Q${(ax+bx)/2} ${(ay+by)/2 + 7} ${bx} ${by}" stroke="${L('#d9d2c3')}" stroke-width=".5" fill="none" opacity=".8"/>`;
-    cols.forEach((c, i) => { const t = (i + 1) / (cols.length + 1), x = ax + (bx - ax)*t, y = ay + (by - ay)*t + 14*t*(1 - t);
-      f += `<path class="flap" style="--fd:${(fd + (i % 3)*.07).toFixed(2)}s;--fa:${fa.toFixed(1)}deg;transform-origin:50% 0%;animation-delay:-${(i*.21).toFixed(2)}s" d="M${(x-2.4).toFixed(1)} ${y.toFixed(1)}h4.8l-2.4 5.6z" fill="${tint(c, .55)}"/>`; }); }
-  if (night) f += `<circle cx="239" cy="${tb-22}" r="16" fill="url(#lg)" class="glowf" style="--g1:.45;--g2:.6"/><rect x="237.4" y="${tb-25}" width="3.2" height="5" rx="1" fill="#ffe7a8"/>`;
+  // a lantern comes on inside the tent as it gets dark
+  if (dark > .35) f += `<g opacity="${sstep(.35, .7, dark).toFixed(2)}"><circle cx="239" cy="${tb-22}" r="16" fill="url(#lg)" class="glowf" style="--g1:.45;--g2:.6"/><rect x="237.4" y="${tb-25}" width="3.2" height="5" rx="1" fill="#ffe7a8"/></g>`;
   // tarp over camp and gear when it is wet or snowing
   const wetCamp = w.rain > 0 || w.snow > 0;
   if (wetCamp) {
@@ -563,7 +596,7 @@ function scene(d){
     f += shadow(wx, wy, 9) + [0,1,2].map(i => `<rect x="${wx-9 + i*1.5}" y="${wy-3.2-i*2.8}" width="${16 - i*3}" height="3" rx="1.5" fill="${L(i % 2 ? '#6a4a30' : '#5a3b26')}"/><circle cx="${wx-9 + i*1.5}" cy="${wy-1.7-i*2.8}" r="1.5" fill="${L('#c9a57a')}"/>`).join('');
   }
   // trodden dirt around the fire
-  f += `<ellipse cx="${FIRE + 4}" cy="${fy + 1.5}" rx="22" ry="4.2" fill="${burning ? mix(gnd, '#ff9a4a', night ? .22 : .1) : mix(gnd, deep, .3)}" opacity=".85"/>`;
+  f += `<ellipse cx="${FIRE + 4}" cy="${fy + 1.5}" rx="22" ry="4.2" fill="${burning ? mix(gnd, '#ff9a4a', .1 + .12 * dark) : mix(gnd, deep, .3)}" opacity=".85"/>`;
   // fire pit
   f += [-9,-6,-2,2,6,9].map((dx, i) => `<ellipse cx="${FIRE+dx}" cy="${fy + (i % 2 ? -.6 : .6)}" rx="3.2" ry="2" fill="${L('#77736b')}"/><ellipse cx="${FIRE+dx}" cy="${fy - .6}" rx="2.2" ry=".9" fill="#fff" opacity=".12"/>`).join('');
   f += `<path d="M${FIRE-8} ${fy-1}L${FIRE+7} ${fy-6}" stroke="${L('#4a3020')}" stroke-width="2.6" stroke-linecap="round"/><path d="M${FIRE+8} ${fy-1}L${FIRE-6} ${fy-6}" stroke="${L('#5a3b26')}" stroke-width="2.6" stroke-linecap="round"/>`;
@@ -593,8 +626,8 @@ function scene(d){
   f += `<g transform="translate(${FX} ${(gy(FX)+6).toFixed(1)}) scale(${FK}) translate(-300 -253)">${rim(person(o, w, L), FX, gy(FX) - 50, 1.3)}</g>`;
   // flames and their glow sit on top so they stay bright
   if (burning) {
-    const lean = clamp(w.wind * 1.2, 0, 34), gs = night ? 1 : .55;
-    f += `<circle cx="${FIRE}" cy="${fy-8}" r="${night ? 78 : 40}" fill="url(#fg)" class="glowf" style="--g1:${(.45*gs).toFixed(2)};--g2:${(.7*gs).toFixed(2)}"/>`
+    const lean = clamp(w.wind * 1.2, 0, 34), gs = .55 + .45 * dark;
+    f += `<circle cx="${FIRE}" cy="${fy-8}" r="${r(40 + 38 * dark)}" fill="url(#fg)" class="glowf" style="--g1:${(.45*gs).toFixed(2)};--g2:${(.7*gs).toFixed(2)}"/>`
       + `<g transform="translate(${FIRE} ${fy-2}) skewX(${(-lean).toFixed(1)}) translate(${-FIRE} ${-(fy-2)})">`
       + `<path class="flick" style="--fk:.52s" d="M${FIRE-8} ${fy-2}Q${FIRE-7} ${fy-15} ${FIRE} ${fy-25}Q${FIRE+2} ${fy-15} ${FIRE+8} ${fy-2}Z" fill="#e8642a"/>`
       + `<path class="flick" style="--fk:.4s" d="M${FIRE-5} ${fy-2}Q${FIRE-3} ${fy-12} ${FIRE+.5} ${fy-19}Q${FIRE+2} ${fy-11} ${FIRE+5} ${fy-2}Z" fill="#f6a623"/>`
@@ -606,9 +639,9 @@ function scene(d){
       + `<canvas class="fx" id="fxBack"></canvas>`
       + `<svg class="scene" viewBox="0 0 ${W} ${H}" preserveAspectRatio="xMaxYMax slice" role="img" aria-label="${esc(label)}">${f}</svg>`
       + `<canvas class="fx" id="fxFront"></canvas><div class="fade"></div>`,
-    cloudCol: (() => { const cc = night ? '#3c4660' : w.phase === 'day' ? mix('#ffffff', s2, .25) : mix('#f1d3cf', s2, .3);
+    cloudCol: (() => { const cc = mix(P.cloud, s2, .25);
       const dk = Math.max(w.rain, w.snow*.4) * .7 + (w.storm ? .25 : 0) + (w.cloud > 90 ? .1 : 0);
-      return mix(cc, night ? '#1c2233' : '#5a6372', dk); })()};
+      return mix(cc, P.cdk, dk); })()};
 }
 
 /* ---------- live weather animation (canvas, in scene units) ---------- */
@@ -1086,18 +1119,21 @@ pv.innerHTML = `<div class="pvh"><b>Scene preview</b><button id="pvDone">Back to
   <div class="chips" id="pvChips">${PV.map((p,i) => `<button data-pv="${i}">${p.name}</button>`).join('')}</div>
   <label>Time of day<input type="range" id="pvT" min="0" max="1435" step="5"><b id="pvTv"></b></label>
   <label>Wind<input type="range" id="pvW" min="0" max="50" step="1"><b id="pvWv"></b></label>
-  <label>Feels like<input type="range" id="pvF" min="-10" max="105" step="1"><b id="pvFv"></b></label>`;
+  <label>Feels like<input type="range" id="pvF" min="-10" max="105" step="1"><b id="pvFv"></b></label>
+  <label>Moon<input type="range" id="pvM" min="0" max="1" step=".01"><b id="pvMv"></b></label>`;
 document.body.append(pv);
 let pvRaf = 0;
+const moonName = p => ['New', 'Wax. cres.', '1st qtr', 'Wax. gib.', 'Full', 'Wan. gib.', '3rd qtr', 'Wan. cres.'][Math.round(p * 8) % 8];
 const pvShow = () => { $('#pvTv').textContent = clock(demo.mins); $('#pvWv').textContent = r(unit === 'F' ? demo.wind : demo.wind * 1.609) + ' ' + sp();
   $('#pvFv').textContent = r(unit === 'F' ? demo.feels : (demo.feels - 32) * 5/9) + '°';
+  $('#pvMv').textContent = moonName(conditions(data).mp);
   pv.querySelectorAll('[data-pv]').forEach(b => b.classList.toggle('on', PV[+b.dataset.pv] === demo.p));
   cancelAnimationFrame(pvRaf); pvRaf = requestAnimationFrame(render); };
 function openPv(){
   const w = conditions(data);
   const p = PV.find(p => p.kind === w.kind && (w.kind !== 'rain' || (w.rain > .8 ? p.rain === 1 : w.rain < .35 ? p.rain === .25 : p.rain === .6)) && (w.kind !== 'snow' || (w.snow > .8) === (p.snow === 1))) || PV[0];
   demo = {p, mins: mins(data.current.time), wind: Math.round(w.wind), feels: Math.round(w.feels)};
-  $('#pvT').value = demo.mins; $('#pvW').value = demo.wind; $('#pvF').value = demo.feels;
+  $('#pvT').value = demo.mins; $('#pvW').value = demo.wind; $('#pvF').value = demo.feels; $('#pvM').value = w.mp.toFixed(2);
   pv.hidden = false; scrollTo({top: 0, behavior: 'smooth'}); pvShow();
 }
 const closePv = () => { pv.hidden = true; demo = null; render(); };
@@ -1105,6 +1141,7 @@ $('#pvChips').onclick = e => { const b = e.target.closest('[data-pv]'); if (b) {
 $('#pvT').oninput = e => { demo.mins = +e.target.value; pvShow(); };
 $('#pvW').oninput = e => { demo.wind = +e.target.value; pvShow(); };
 $('#pvF').oninput = e => { demo.feels = +e.target.value; pvShow(); };
+$('#pvM').oninput = e => { demo.mp = +e.target.value % 1; pvShow(); };
 $('#pvDone').onclick = closePv;
 
 // test hooks for checking the scene: __wxDemo(weatherCode, feelsLike, 'HH:MM', windSpeed, cloudCover, gusts)
@@ -1112,6 +1149,7 @@ window.__wxDemo = (code, fl, time, ws, cloud, gust) => { if (!data) return; cons
   c.wind_speed_10m = ws ?? c.wind_speed_10m; c.wind_gusts_10m = gust ?? (ws ?? c.wind_speed_10m) * 1.4; c.cloud_cover = cloud; c.precipitation = 0; c.time = c.time.slice(0,11) + time; render(); };
 window.__wxFx = () => fx && {drops: fx.drops.length, flakes: fx.flakes.length, clouds: fx.clouds.length, streaks: fx.streaks.length, leaves: fx.leaves.length, smoke: fx.smoke.length, birds: fx.birds.length, flies: fx.flies.length, wind: r(fx.w.wind), rain: fx.w.rain, running: fx.on};
 window.__wxInfo = k => openInfo(k);
+window.__wxScene = (kind, mins, mp, wind = 5, feels = 60) => { const keep = demo; demo = {p: PV.find(p => p.name === kind) || PV[0], mins, mp, wind, feels}; const h = scene(data).html; demo = keep; return h; };
 
 if (!places.length) { render(); openSheet(); } else load();
 if ('serviceWorker' in navigator && location.protocol !== 'file:') navigator.serviceWorker.register('sw.js').catch(() => {});
