@@ -12,11 +12,11 @@
 <link href="https://fonts.googleapis.com/css2?family=Outfit:wght@300;400;500;600&display=swap" rel="stylesheet">
 <style>
 /* VOICE everyday: a calm, glanceable phone tool
-   IDEA the window: a little landscape outside right now, alive, with someone standing in it
-   PICTURE layered hills, lake and pine; sky by time of day; clouds, rain, snow, wind and lightning moving at the real intensity; a person dressed for the feels-like temperature
-   COLOUR sky and ground colours from the scene; the page below takes a deep version of the sky; white ink
+   IDEA the window: a lakeside camp outside right now, alive, with a hiker in it
+   PICTURE hills, lake, pines, tent, tarp and campfire; sky by time of day; clouds, rain, snow, wind, smoke and lightning at the real intensity; the hiker dressed for the feels-like temperature and leaning into the wind
+   COLOUR sky and ground colours from the scene; the page below takes a deep version of the sky; white ink; warm fire light
    TYPE Outfit 300 for the big number, Outfit 400/500 for text
-   LAYOUT one column: live scene with temperature, rain note (only when wet), hourly strip, 10-day (tap for hours), detail tiles */
+   LAYOUT one column: live scene with temperature, rain note (only when wet), hourly strip, 10-day (tap for hours), detail tiles (tap for more) */
 :root{--bg:#183667;--ink:#fff;--soft:rgba(255,255,255,.78);--panel:rgba(255,255,255,.11);--line:rgba(255,255,255,.16);--warm:#ffb347;--cold:#8fd3ff}
 *{box-sizing:border-box;min-width:0}
 html,body{margin:0;min-height:100%}
@@ -30,15 +30,15 @@ button{background:none;border:0;cursor:pointer;padding:0}
 .iconbtn{width:44px;height:44px;border-radius:12px;display:grid;place-items:center;font-weight:500}
 .iconbtn:hover,.place:hover{background:rgba(255,255,255,.14)}
 :focus-visible{outline:2px solid #fff;outline-offset:2px}
-.hero{position:relative;height:clamp(370px,60vh,520px);margin:calc(-54px - env(safe-area-inset-top)) calc(-1*max(16px,env(safe-area-inset-left))) 0;overflow:hidden}
+.hero{position:relative;height:clamp(390px,62vh,540px);margin:calc(-54px - env(safe-area-inset-top)) calc(-1*max(16px,env(safe-area-inset-left))) 0;overflow:hidden}
 .hero svg.scene,.hero canvas.fx{position:absolute;inset:0;width:100%;height:100%}
 .hero canvas.fx{pointer-events:none}
-.hero .fade{position:absolute;left:0;right:0;bottom:-1px;height:24%;background:linear-gradient(rgba(0,0,0,0),var(--bg));pointer-events:none}
-.now{position:absolute;left:max(20px,env(safe-area-inset-left));right:20px;top:calc(66px + env(safe-area-inset-top));text-shadow:0 1px 14px rgba(0,0,0,.32)}
-.temp{font-size:clamp(88px,26vw,128px);font-weight:300;line-height:.9;letter-spacing:-.04em}
+.hero .fade{position:absolute;left:0;right:0;bottom:-1px;height:20%;background:linear-gradient(rgba(0,0,0,0),var(--bg));pointer-events:none}
+.now{position:absolute;left:max(20px,env(safe-area-inset-left));right:20px;top:calc(66px + env(safe-area-inset-top));text-shadow:0 1px 14px rgba(0,0,0,.35)}
+.temp{font-size:clamp(84px,24vw,124px);font-weight:300;line-height:.9;letter-spacing:-.04em}
 .temp sup{font-size:.4em;vertical-align:.95em;margin-left:2px}
 .cond{font-size:22px;font-weight:500;margin-top:6px}
-.sub{color:rgba(255,255,255,.9)}
+.sub{color:rgba(255,255,255,.92)}
 .note{background:var(--panel);border-radius:16px;padding:12px 14px;margin-top:12px;display:flex;gap:10px;align-items:center}
 .note .ic{width:28px;height:28px;flex:none}
 h2{font-size:14px;font-weight:500;color:var(--soft);margin:0 0 8px}
@@ -54,20 +54,21 @@ h2{font-size:14px;font-weight:500;color:var(--soft);margin:0 0 8px}
 .days{display:grid}
 .day{display:grid;grid-template-columns:4.2em 34px 3em 2.6em minmax(0,1fr) 2.6em 10px;align-items:center;gap:8px;min-height:50px;border-top:1px solid var(--line);width:100%;text-align:left;padding:0 4px;border-radius:10px}
 .day:first-child{border-top-color:transparent}
-.day:hover,.day:active{background:rgba(255,255,255,.08)}
+.day:hover,.day:active,.tile:hover,.tile:active{background:rgba(255,255,255,.08)}
 .day .n{font-weight:500}
 .day .lo{color:var(--soft);text-align:right}
 .day .hi{text-align:right;font-weight:500}
-.day .chev{color:var(--soft);font-size:18px;line-height:1}
+.chev{color:var(--soft);font-size:18px;line-height:1}
 .track{height:6px;border-radius:3px;background:rgba(0,0,0,.22);position:relative}
 .track i{position:absolute;top:0;bottom:0;border-radius:3px;background:linear-gradient(90deg,var(--cold),#ffe08a,var(--warm))}
 .track em{position:absolute;top:-3px;width:12px;height:12px;border-radius:50%;background:#fff;border:2px solid var(--bg);margin-left:-6px}
 .tiles{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px;margin-top:12px}
-.tile{background:var(--panel);border-radius:18px;padding:14px;min-height:118px;display:flex;flex-direction:column}
+.tile{background:var(--panel);border-radius:18px;padding:14px;min-height:118px;display:flex;flex-direction:column;text-align:left;width:100%}
+.tile h2{display:flex;justify-content:space-between;align-items:center;width:100%}
 .tile .v{font-size:30px;font-weight:400;line-height:1.1;margin-top:2px}
 .tile .d{color:var(--soft);font-size:14px;margin-top:auto}
 .arrow{display:inline-block}
-.meter{height:6px;border-radius:3px;margin:8px 0 6px;background:linear-gradient(90deg,#4cd964,#ffd60a,#ff9500,#ff3b30,#af52de);position:relative}
+.meter{height:6px;border-radius:3px;margin:8px 0 6px;background:linear-gradient(90deg,#4cd964,#ffd60a,#ff9500,#ff3b30,#af52de);position:relative;width:100%}
 .meter em{position:absolute;top:-3px;width:12px;height:12px;border-radius:50%;background:#fff;border:2px solid rgba(0,0,0,.35);margin-left:-6px}
 .foot{color:var(--soft);font-size:13px;text-align:center;margin-top:18px}
 .foot a{color:inherit}
@@ -90,22 +91,23 @@ h2{font-size:14px;font-weight:500;color:var(--soft);margin:0 0 8px}
 .dsum .ic{width:52px;height:52px}
 .dsum b{font-size:21px;font-weight:500;display:block;line-height:1.2}
 .dsum span{color:var(--soft)}
+.big{font-size:44px;font-weight:300;line-height:1;letter-spacing:-.02em}
+.lede{color:var(--soft);margin:4px 0 12px}
 .facts{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px;margin-bottom:14px}
 .fact{background:rgba(255,255,255,.07);border-radius:12px;padding:8px 10px}
 .fact small{display:block;color:var(--soft);font-size:13px}
 .fact b{font-weight:500;white-space:nowrap}
+.tip2{background:rgba(255,255,255,.07);border-radius:12px;padding:10px 12px;margin:0 0 14px;font-size:15px}
 .legend{display:flex;gap:14px;font-size:13px;color:var(--soft);flex-wrap:wrap}
 .legend i{display:inline-block;width:16px;height:3px;border-radius:2px;vertical-align:middle;margin-right:6px}
 .hint{font-size:13px;color:var(--soft);margin-top:4px}
-.dchart{position:relative;height:200px;margin:6px 0 10px;touch-action:none;cursor:crosshair;user-select:none;-webkit-user-select:none}
+.dchart{position:relative;height:200px;margin:6px 0 12px;touch-action:none;cursor:crosshair;user-select:none;-webkit-user-select:none}
 .dchart svg{position:absolute;inset:0;width:100%;height:100%}
-.dchart text{font-size:13px;fill:rgba(255,255,255,.75)}
+.dchart text,.arc text{font-size:13px;fill:rgba(255,255,255,.75)}
 .scrub{position:absolute;inset:0;pointer-events:none;opacity:0;transition:opacity .3s}
 .scrub.on{opacity:1;transition:opacity .08s}
 .scrub .sl{position:absolute;top:36px;bottom:24px;width:2px;margin-left:-1px;background:rgba(255,255,255,.85);border-radius:1px}
 .scrub .dot{position:absolute;width:12px;height:12px;margin:-6px 0 0 -6px;border-radius:50%;border:2px solid #fff}
-.scrub .dt{background:var(--warm)}
-.scrub .df{background:#0b1430}
 .scrub .tip{position:absolute;top:0;background:#fff;color:#0b1430;border-radius:10px;padding:4px 10px;font-size:14px;font-weight:500;white-space:nowrap;transform:translateX(-50%);box-shadow:0 2px 10px rgba(0,0,0,.25)}
 .scrub .tip span{color:#4b5a78;font-weight:400}
 .hrow{display:grid;grid-template-columns:4.4em 30px minmax(0,1fr) minmax(0,1fr) minmax(0,1.5fr);align-items:center;gap:6px;min-height:44px;border-top:1px solid rgba(255,255,255,.1);font-variant-numeric:tabular-nums}
@@ -115,15 +117,31 @@ h2{font-size:14px;font-weight:500;color:var(--soft);margin:0 0 8px}
 .hrow .ic{width:26px;height:26px}
 .hrow .fl{color:var(--soft)}
 .hrow .rn{color:var(--cold);white-space:nowrap}
+.trow{display:grid;grid-template-columns:4.6em repeat(3,minmax(0,1fr));gap:6px;min-height:40px;align-items:center;border-top:1px solid rgba(255,255,255,.1);font-variant-numeric:tabular-nums}
+.trow.head{min-height:28px;color:var(--soft);font-size:13px;border-top:0}
+.trow span:not(:first-child){text-align:right;white-space:nowrap}
+.arc{display:block;width:100%;height:auto;margin:4px 0 12px}
 .spin{animation:spin 1s linear infinite}
 @keyframes spin{to{transform:rotate(360deg)}}
 /* living bits of the scene */
 .sway{transform-box:fill-box;transform-origin:50% 100%;animation:sway var(--sd,3s) ease-in-out infinite alternate}
 @keyframes sway{from{transform:skewX(calc(var(--sa,2deg)*-.25))}to{transform:skewX(calc(var(--sa,2deg)*-1))}}
-.flut{transform-box:fill-box;transform-origin:0% 50%;animation:flut var(--fd,.5s) ease-in-out infinite alternate}
-@keyframes flut{from{transform:rotate(-6deg) scaleY(.85)}to{transform:rotate(7deg) scaleY(1.12)}}
-.shake{transform-box:fill-box;transform-origin:50% 100%;animation:shake var(--kd,1.2s) ease-in-out infinite alternate}
-@keyframes shake{from{transform:rotate(calc(var(--ka,2deg)*-1))}to{transform:rotate(var(--ka,2deg))}}
+.flut{transform-box:fill-box;transform-origin:0% 20%;animation:flut var(--fd,.5s) ease-in-out infinite alternate}
+@keyframes flut{from{transform:rotate(-7deg) scaleX(.92)}to{transform:rotate(6deg) scaleX(1.06)}}
+.swing{transform-box:fill-box;transform-origin:10% 5%;animation:swing 2.6s ease-in-out infinite alternate}
+@keyframes swing{from{transform:rotate(-4deg)}to{transform:rotate(5deg)}}
+.lean{transform-box:fill-box;transform-origin:50% 100%;animation:lean var(--ld,2s) ease-in-out infinite alternate}
+@keyframes lean{from{transform:rotate(var(--l1,0deg))}to{transform:rotate(var(--l2,0deg))}}
+.breathe{transform-box:fill-box;transform-origin:50% 100%;animation:breathe 4.2s ease-in-out infinite alternate}
+@keyframes breathe{to{transform:scaleY(1.012)}}
+.billow{transform-box:fill-box;transform-origin:50% 0%;animation:billow var(--bd,1.6s) ease-in-out infinite alternate}
+@keyframes billow{from{transform:scaleY(calc(1 - var(--ba,.02)))}to{transform:scaleY(calc(1 + var(--ba,.02)))}}
+.flick{transform-box:fill-box;transform-origin:50% 100%;animation:flick var(--fk,.45s) ease-in-out infinite alternate}
+@keyframes flick{0%{transform:scale(1,.86) skewX(-4deg)}100%{transform:scale(.92,1.12) skewX(5deg)}}
+.glowf{animation:glowf .7s ease-in-out infinite alternate}
+@keyframes glowf{from{opacity:var(--g1,.5)}to{opacity:var(--g2,.75)}}
+.steam{animation:steam 2.4s ease-out infinite}
+@keyframes steam{0%{transform:translateY(0);opacity:0}30%{opacity:.7}100%{transform:translateY(-9px);opacity:0}}
 .rays{transform-box:fill-box;transform-origin:center;animation:spin 80s linear infinite}
 .pulse{animation:pulse 5s ease-in-out infinite alternate}
 @keyframes pulse{from{opacity:.14}to{opacity:.3}}
@@ -131,7 +149,7 @@ h2{font-size:14px;font-weight:500;color:var(--soft);margin:0 0 8px}
 @keyframes tw{from{opacity:.25}to{opacity:1}}
 .shim{animation:shim 7s ease-in-out infinite alternate}
 @keyframes shim{to{transform:translateX(14px)}}
-@media(prefers-reduced-motion:reduce){.sway,.flut,.shake,.rays,.pulse,.tw,.shim,.spin{animation:none}}
+@media(prefers-reduced-motion:reduce){.sway,.flut,.swing,.lean,.breathe,.billow,.flick,.glowf,.steam,.rays,.pulse,.tw,.shim,.spin{animation:none}}
 @media(max-width:380px){.day{grid-template-columns:3.6em 30px 2.6em 2.3em minmax(0,1fr) 2.3em 8px;gap:6px}.facts{grid-template-columns:repeat(2,minmax(0,1fr))}}
 </style>
 </head>
@@ -196,7 +214,6 @@ const WMO = {0:['Clear','clear'],1:['Mostly clear','clear'],2:['Partly cloudy','
   71:['Light snow','snow'],73:['Snow','snow'],75:['Heavy snow','snow'],77:['Snow grains','snow'],80:['Light showers','rain'],81:['Showers','rain'],82:['Heavy showers','rain'],
   85:['Snow showers','snow'],86:['Heavy snow showers','snow'],95:['Thunderstorms','storm'],96:['Thunderstorms, hail','storm'],99:['Thunderstorms, hail','storm']};
 const wmo = c => WMO[c] || ['—','cloudy'];
-// how hard each code comes down, 0 to 1
 const PREC = {51:.12,53:.2,55:.3,56:.18,57:.28,61:.3,63:.55,65:.85,66:.35,67:.65,80:.35,81:.6,82:.9,95:.75,96:.85,99:.95,71:.3,73:.55,75:.85,77:.2,85:.45,86:.8};
 const ICON = {clear:['sun','moon'],partly:['pday','pnight'],cloudy:['cloud','cloud'],fog:['fog','fog'],rain:['rain','rain'],snow:['snow','snow'],storm:['storm','storm']};
 const icon = (code, day=1) => `<svg class="ic" role="img" aria-label="${esc(wmo(code)[0])}"><use href="#i-${ICON[wmo(code)[1]][day ? 0 : 1]}"/></svg>`;
@@ -205,20 +222,21 @@ const icon = (code, day=1) => `<svg class="ic" role="img" aria-label="${esc(wmo(
 const hh = t => { const h = +t.slice(11,13); return (h % 12 || 12) + (h < 12 ? ' AM' : ' PM'); };
 const hm = t => { const h = +t.slice(11,13); return (h % 12 || 12) + ':' + t.slice(14,16) + (h < 12 ? ' AM' : ' PM'); };
 const mins = t => +t.slice(11,13) * 60 + +t.slice(14,16);
-const clock = m => { const h = Math.floor(m / 60) % 24, mm = String(Math.round(m % 60)).padStart(2,'0'); return (h % 12 || 12) + ':' + mm + (h < 12 ? ' AM' : ' PM'); };
+const clock = m => { m = ((Math.round(m / 5) * 5) % 1440 + 1440) % 1440; const h = Math.floor(m / 60), mm = String(m % 60).padStart(2,'0'); return (h % 12 || 12) + ':' + mm + (h < 12 ? ' AM' : ' PM'); };
 const DOW = ['Sun','Mon','Tue','Wed','Thu','Fri','Sat'];
 const utcDay = d => new Date(Date.UTC(+d.slice(0,4), +d.slice(5,7)-1, +d.slice(8,10)));
 const dow = d => DOW[utcDay(d).getUTCDay()];
 const longDate = d => utcDay(d).toLocaleDateString([], {weekday:'long', month:'short', day:'numeric', timeZone:'UTC'});
 const r = n => Math.round(n);
 const clamp = (v, a, b) => Math.max(a, Math.min(b, v));
+const at = (arr, j) => { const a = Math.floor(j), b = Math.min(arr.length - 1, a + 1), q = j - a; return (arr[a] ?? 0) + ((arr[b] ?? 0) - (arr[a] ?? 0)) * q; };
 const compass = deg => ['N','NE','E','SE','S','SW','W','NW'][Math.round(deg/45) % 8];
 const uvWord = u => u < 3 ? 'Low' : u < 6 ? 'Moderate' : u < 8 ? 'High' : u < 11 ? 'Very high' : 'Extreme';
 const aqiWord = a => a <= 50 ? 'Good' : a <= 100 ? 'Moderate' : a <= 150 ? 'Unhealthy for sensitive groups' : a <= 200 ? 'Unhealthy' : a <= 300 ? 'Very unhealthy' : 'Hazardous';
 const mix = (a, b, t) => { const p = h => [1,3,5].map(i => parseInt(h.slice(i,i+2),16)); const A = p(a), B = p(b);
   return '#' + A.map((v,i) => Math.round(v + (B[i]-v)*clamp(t,0,1)).toString(16).padStart(2,'0')).join(''); };
-const rgba = (h, a) => `rgba(${parseInt(h.slice(1,3),16)},${parseInt(h.slice(3,5),16)},${parseInt(h.slice(5,7),16)},${a})`;
 const setBg = c => { document.documentElement.style.setProperty('--bg', c); $('meta[name=theme-color]').setAttribute('content', c); };
+const sp = () => unit === 'F' ? 'mph' : 'km/h', pu = () => unit === 'F' ? 'in' : 'mm', toMph = v => unit === 'F' ? v : v / 1.609, toF = v => unit === 'F' ? v : v * 9/5 + 32;
 
 /* ---------- what is happening outside, as numbers ---------- */
 function conditions(d){
@@ -228,77 +246,120 @@ function conditions(d){
   const mm = unit === 'F' ? (c.precipitation || 0) * 25.4 : (c.precipitation || 0);
   const rateLvl = clamp(Math.log10(mm * 10 + 1) / 2, 0, 1);
   const lvl = PREC[c.weather_code] != null ? Math.max(PREC[c.weather_code], rateLvl) : 0;
-  const toMph = v => unit === 'F' ? v : v / 1.609;
   const cloudDef = {clear:8,partly:45,cloudy:95,fog:90,rain:95,snow:95,storm:100}[kind];
   return {kind, phase, night: phase === 'night',
     rain: kind === 'rain' || kind === 'storm' ? lvl : 0, snow: kind === 'snow' ? lvl : 0,
     storm: kind === 'storm', fog: kind === 'fog' ? (c.weather_code === 48 ? .9 : .7) : 0,
     wind: toMph(c.wind_speed_10m || 0), gust: toMph(c.wind_gusts_10m || c.wind_speed_10m || 0),
-    cloud: c.cloud_cover ?? cloudDef,
-    feels: unit === 'F' ? c.apparent_temperature : c.apparent_temperature * 9/5 + 32};
+    cloud: c.cloud_cover ?? cloudDef, feels: toF(c.apparent_temperature)};   // clothes follow the feels-like temperature
 }
 
 /* ---------- the scene ---------- */
 const PH = {
   day:  {s1:'#2f73d1',s2:'#a8d8ff',far:'#86a9cc',water:'#4f8fd0',mid:'#5f9858',gnd:'#4c8240',glow:'#fff3b0',light:1},
-  dawn: {s1:'#34478a',s2:'#f7b57a',far:'#7d6f98',water:'#c99a8c',mid:'#587858',gnd:'#456a40',glow:'#ffd08a',light:.85},
-  dusk: {s1:'#262a66',s2:'#f0875a',far:'#5d4c7c',water:'#a06a7c',mid:'#3d5946',gnd:'#324b38',glow:'#ffb070',light:.8},
-  night:{s1:'#060d26',s2:'#1e2c58',far:'#1b2646',water:'#1a2a4e',mid:'#172b28',gnd:'#12241e',glow:'#e8eefc',light:.55}};
+  dawn: {s1:'#34478a',s2:'#f7b57a',far:'#7d6f98',water:'#c99a8c',mid:'#587858',gnd:'#456a40',glow:'#ffd08a',light:.82},
+  dusk: {s1:'#262a66',s2:'#f0875a',far:'#5d4c7c',water:'#a06a7c',mid:'#3d5946',gnd:'#324b38',glow:'#ffb070',light:.75},
+  night:{s1:'#060d26',s2:'#1e2c58',far:'#1b2646',water:'#1a2a4e',mid:'#172b28',gnd:'#12241e',glow:'#e8eefc',light:.45}};
 const gy = x => 246 + 5*Math.sin(x/70 + 1) + Math.max(0, x-180) * 0.035;   // ground line in scene units
-const FX = 328, FK = .86;                                                  // where the person stands, and their size
-const figPt = (px, py) => [FX + FK*(px - 300), gy(FX) + 6 + FK*(py - 253)];
+const FX = 344, FK = .84, FIRE = 292, TENT = 232;
+const greyOf = w => clamp(w.cloud/100*.55 + w.rain*.25 + w.snow*.15 + (w.storm ? .2 : 0) + w.fog*.3, 0, .85);
 
 function outfit(w){
   const fl = w.feels, wet = w.rain > 0, snowy = w.snow > 0;
   const tier = fl >= 80 ? 'hot' : fl >= 65 ? 'warm' : fl >= 50 ? 'mild' : fl >= 35 ? 'cold' : 'frigid';
-  const o = {tier, wet, snowy, windy: w.wind >= 15, top:'#e76f51', len:200, shorts: tier === 'hot' && !wet, boots: wet || snowy || tier === 'frigid',
-    hood: wet, umbrella: wet && w.wind < 28, scarf: tier === 'cold' || tier === 'frigid' || (snowy && tier !== 'warm' && tier !== 'hot'),
-    beanie: (tier === 'frigid' || snowy) && !wet, gloves: tier === 'frigid', shades: !wet && tier !== 'cold' && tier !== 'frigid' && w.phase === 'day' && w.cloud < 60,
-    cap: tier === 'hot' && w.phase === 'day' && !wet, puffy: tier === 'frigid', open: tier === 'mild'};
-  if (tier === 'warm') o.top = '#3d8eb9';
-  if (tier === 'mild') { o.top = '#6b8f71'; o.len = 206; }
-  if (tier === 'cold') { o.top = '#34506e'; o.len = 224; }
-  if (tier === 'frigid') { o.top = '#b8433a'; o.len = 222; }
-  if (wet) { o.top = '#f2b630'; o.len = 224; o.puffy = false; o.open = false; }
+  const o = {tier, wet, snowy, windy: w.wind >= 15, top:'#7f9c74', len:196, sleeves: tier !== 'hot', shorts: tier === 'hot' && !wet,
+    pants:'#5d6152', boots: !(tier === 'hot' && !wet), gaiters: wet || snowy, hood: wet, beanie: (tier === 'frigid' || snowy) && !wet,
+    cap: tier === 'hot' && w.phase === 'day' && !wet, buff: (tier === 'cold' || tier === 'frigid' || snowy) && !wet, gloves: tier === 'frigid' || snowy,
+    shades: !wet && !snowy && (tier === 'hot' || tier === 'warm') && w.phase === 'day' && w.cloud < 60,
+    puffy: tier === 'frigid' || (snowy && tier !== 'hot'), mug: (tier === 'cold' || tier === 'frigid') && !wet, packCover: wet, sheen: wet};
+  if (tier === 'warm') o.top = '#b86a45';
+  if (tier === 'mild') { o.top = '#3f7f86'; o.len = 200; }
+  if (tier === 'cold') { o.top = '#3d5a45'; o.len = 206; o.pants = '#4a4e44'; }
+  if (o.puffy) { o.top = '#6b3a4a'; o.len = 214; o.pants = '#3e4140'; }
+  if (wet) { o.top = '#4f6470'; o.len = 210; o.pants = '#3e4248'; o.puffy = false; }
   return o;
 }
 
-function person(o, light, w){
-  const skin = '#d9a07a', hair = '#2b1d16', pants = o.shorts ? '#c9b28a' : '#2f3e5a', dark = mix(o.top, '#000000', .25);
-  const hand = o.gloves ? '#2a2a2a' : skin;
-  const flut = o.windy ? ` class="flut" style="--fd:${clamp(.9 - w.wind/60, .22, .7).toFixed(2)}s"` : '';
-  let s = `<ellipse cx="300" cy="253" rx="22" ry="3.5" fill="#000" opacity=".22"/>`;
-  s += `<rect x="302" y="198" width="8" height="52" rx="3" fill="${mix(pants,'#000000',.2)}"/><rect x="292" y="198" width="8" height="52" rx="3" fill="${pants}"/>`;
-  if (o.shorts) s += `<rect x="302" y="220" width="8" height="30" rx="3" fill="${mix(skin,'#000000',.12)}"/><rect x="292" y="220" width="8" height="30" rx="3" fill="${skin}"/>`;
-  s += o.boots ? `<path d="M290 238h11v14h-15q0-5 4-6z" fill="#3b2a20"/><path d="M301 238h10v14h-14q0-5 4-6z" fill="#2c2019"/>`
-               : `<path d="M300 247v5h-14q0-5 5-5z" fill="#ececec"/><path d="M310 247v5h-14q0-5 5-5z" fill="#d4d4d4"/><path d="M286 251h24" stroke="#555" stroke-width="1.6"/>`;
-  s += `<rect x="307" y="160" width="7" height="40" rx="3.5" fill="${dark}"/><circle cx="310.5" cy="202" r="3.6" fill="${hand}"/>`;
-  if (o.hood) s += `<circle cx="302.5" cy="137" r="14.5" fill="${dark}"/>`;
-  s += `<rect x="288" y="155" width="26" height="${o.len - 155}" rx="8" fill="${o.top}"/>`;
-  if (o.len > 210) s += `<path d="M288 196L285 ${o.len}h32l-3-28z" fill="${o.top}"/><path d="M301 200v${o.len - 202}" stroke="${dark}" stroke-width="1.2"/>`;
-  if (o.puffy) s += [172,186,200,212].map(y => `<path d="M287 ${y}h28" stroke="${dark}" stroke-width="1.6"/>`).join('');
-  if (o.open) s += `<rect x="288" y="157" width="5" height="44" rx="2" fill="#f1efe8"/>`;
-  s += `<rect x="298" y="146" width="7" height="11" fill="${skin}"/><circle cx="300" cy="137" r="11" fill="${skin}"/><circle cx="289.6" cy="139" r="2.3" fill="${skin}"/>`;
-  if (!o.shades) s += `<circle cx="293" cy="135.5" r="1.1" fill="#222"/>`;
-  if (!o.beanie) s += `<path d="M289.5 133Q290 123 301 123Q313 124 312 137Q312 145 309 149L306 144Q306 137 300 133Z" fill="${hair}"/>`
-    + (o.hood ? '' : `<g${flut}>` + (o.windy ? `<path d="M310 131q10 -2 19 3q-8 3 -17 4z" fill="${hair}"/>` : `<path d="M310 131q10 4 10 16q-4 -6 -10 -8z" fill="${hair}"/>`) + `</g>`);
-  if (o.hood) s += `<path d="M291 128q10 -10 22 -2" stroke="${dark}" stroke-width="3" fill="none" stroke-linecap="round"/>`;
-  if (o.beanie) s += `<path d="M288.5 134Q289 119 301 119Q314 120 313 134Z" fill="#d9a441"/><rect x="288" y="130" width="26" height="5.5" rx="2.5" fill="#b9862c"/><circle cx="301" cy="118" r="3.4" fill="#f3e3b5"/>`;
-  if (o.cap) s += `<path d="M289 131Q291 121 301 121Q312 122 312 131Z" fill="#e9eef2"/><path d="M290 130L279 132L290 134Z" fill="#cfd8de"/>`;
-  if (o.shades) s += `<rect x="288.5" y="133.5" width="8" height="3.6" rx="1.6" fill="#141414"/>`;
-  if (o.scarf) s += `<rect x="295" y="148" width="13" height="8" rx="3.5" fill="#d1495b"/>`
-    + `<g${flut}>` + (o.windy ? `<path d="M306 150q12 2 23 -3l1.5 5q-11 5 -24 3z" fill="#d1495b"/>` : `<rect x="303" y="153" width="6" height="20" rx="2.5" fill="#b83a4b"/>`) + `</g>`;
-  if (o.umbrella) {
-    const tilt = o.windy ? -14 : -4, ka = clamp(1 + w.wind / 6, 1, 6);
-    s += `<path d="M293 162L285 184L279 176" stroke="${o.top}" stroke-width="7" stroke-linecap="round" stroke-linejoin="round" fill="none"/><circle cx="279" cy="175" r="3.6" fill="${hand}"/>`
-      + `<g transform="rotate(${tilt} 279 178)"><g class="shake" style="--ka:${ka.toFixed(1)}deg;--kd:${clamp(1.6 - w.wind/25, .5, 1.6).toFixed(2)}s"><path d="M279 182V96" stroke="#2b2b2b" stroke-width="2"/><path d="M279 182q0 6 5 6" stroke="#2b2b2b" stroke-width="2" fill="none"/>`
-      + `<path d="M236 104Q279 66 322 104Q311 97 300.5 104Q290 97 279 104Q268 97 257.5 104Q247 97 236 104Z" fill="#2b4c7e"/><path d="M279 70Q262 80 257.5 104M279 70Q296 80 300.5 104" stroke="#3d64a0" stroke-width="1.2" fill="none"/></g></g>`;
-  } else s += `<rect x="288" y="159" width="7.5" height="42" rx="3.5" fill="${o.top}"/><circle cx="291.7" cy="203" r="3.6" fill="${hand}"/>`;
-  return `<g style="filter:brightness(${light.toFixed(2)})">${s}</g>`;
+// the hiker: drawn facing left toward the fire, feet at (300,253); L() dims colours for the light
+function person(o, w, L){
+  const skin = L('#e9b996'), skinS = L('#c98d6b'), hair = L('#6b4226'), hairHi = L('#9a6a3e'), hairD = L('#47291a');
+  const top = L(o.top), topD = L(mix(o.top, '#000000', .28)), topH = L(mix(o.top, '#ffffff', .2));
+  const pants = L(o.shorts ? '#8b7d62' : o.pants), pantsD = L(mix(o.shorts ? '#8b7d62' : o.pants, '#000000', .25));
+  const boot = L(o.boots ? '#5a3b26' : '#6d6a64'), sole = L('#2a211b'), pack = L('#7a5638'), packD = L('#5a3e28'), strap = L('#2b2b2b');
+  const glove = L('#2f2f2f'), hand = o.gloves ? glove : skin;
+  const flut = o.windy ? ` class="flut" style="--fd:${clamp(.9 - w.wind/55, .2, .7).toFixed(2)}s"` : ' class="swing"';
+  const len = o.len, hl = 289 - (len - 192) * .18, hr = 313 + (len - 192) * .18;
+  let s = '';
+  // backpack (behind the body), with rain cover when wet
+  s += `<path d="M309 154Q324 151 327 160L328 205Q327 211 318 211L310 209Z" fill="${pack}"/><path d="M309 152Q322 146 328 156L327 163L309 160Z" fill="${packD}"/>`
+    + `<rect x="310" y="207" width="20" height="9" rx="4.5" fill="${L('#3f6e6a')}"/><path d="M312 209h16" stroke="${L('#2f524f')}" stroke-width="1"/>`;
+  if (!o.packCover && (o.tier === 'hot' || o.tier === 'warm')) s += `<rect x="325" y="176" width="5" height="14" rx="2" fill="${L('#5b8fb0')}"/>`;
+  if (o.packCover) s += `<path d="M307 150Q324 145 330 157L331 209Q329 215 318 214L308 211Z" fill="${L('#55613a')}"/><path d="M308 211Q318 215 331 209" stroke="${L('#2f3620')}" stroke-width="1.4" fill="none"/><path d="M314 160q6 18 2 44" stroke="${L('#6b784a')}" stroke-width="1" fill="none" opacity=".7"/>`;
+  // back leg and boot
+  s += `<path d="M302 194L311 194L313 222L311 246L304 246L303 222Z" fill="${pantsD}"/>`;
+  if (o.shorts) s += `<path d="M303.5 214L311.5 214L312 222L310.5 246L304.5 246L303.5 222Z" fill="${skinS}"/>`;
+  s += `<path d="M303 241h10v7q0 4-4 4h-11q-2 0-1-3q1-3 4-4z" fill="${L(mix(o.boots ? '#5a3b26' : '#6d6a64','#000000',.2))}"/><rect x="297" y="250.5" width="16" height="2.5" rx="1.2" fill="${sole}"/>`;
+  // front leg and boot
+  s += `<path d="M290 194L301 194L300 222L297 246L289 246L290 222Z" fill="${pants}"/><path d="M296 194L301 194L300 222L297 246L294 246L296 222Z" fill="#000" opacity=".1"/>`;
+  if (o.shorts) s += `<path d="M290.5 214L300.5 214L300 222L297 246L289.5 246L290.5 222Z" fill="${skin}"/><path d="M290.4 214h10" stroke="${pantsD}" stroke-width="1.4"/>`;
+  else s += `<ellipse cx="295" cy="221" rx="4" ry="5" fill="#000" opacity=".08"/>`;
+  if (o.gaiters) s += `<path d="M288.6 230L298.4 230L297.4 245L288.4 245Z" fill="${L('#2e3236')}"/><path d="M302.6 230L312.6 230L311.6 245L303.4 245Z" fill="${L('#25292c')}"/>`;
+  s += `<path d="M287 241h12v7q0 4-4 4h-11q-2 0-1-3q1-3 4-4z" fill="${boot}"/><rect x="281" y="250.5" width="18" height="2.5" rx="1.2" fill="${sole}"/>`;
+  if (o.boots) s += `<path d="M290 243l4 -1M289.4 245.4l4.4 -1" stroke="${L('#d8c9a8')}" stroke-width=".7"/>`;
+  // torso
+  s += `<path d="M290 158Q288 152 295 151L308 151Q314 152 313 160L311 192L${hr.toFixed(1)} ${len}L${hl.toFixed(1)} ${len}L291 192Z" fill="${top}"/>`;
+  s += `<path d="M290 160Q289 176 291 192L${hl.toFixed(1)} ${len}L${(hl+6).toFixed(1)} ${len}L296.5 192Q294.5 176 295.5 160Z" fill="#000" opacity=".14"/>`;
+  s += `<path d="M297 152q8 -1.5 12.5 2l-1 3q-5 -2.5 -10.5 -2z" fill="#fff" opacity=".16"/>`;
+  if (o.puffy) s += [166,178,190,202].filter(y => y < len - 2).map(y => `<path d="M290 ${y}q11 2.4 22 0" stroke="${topD}" stroke-width="1.3" fill="none"/>`).join('');
+  if (o.tier !== 'hot' && o.tier !== 'warm') s += `<path d="M298 153V${len - 1}" stroke="${topD}" stroke-width=".8"/>`;
+  if (o.tier === 'mild') s += `<path d="M293 153q5 3 10 0" stroke="${topH}" stroke-width="1.4" fill="none"/>`;
+  if (o.sheen) s += `<path d="M303 160l1.5 9M306.5 172l1 7M293 175l-.6 6" stroke="#fff" stroke-width=".9" opacity=".3" stroke-linecap="round"/>`;
+  // shoulder strap and hip belt of the pack
+  s += `<path d="M306.5 152.5Q301 168 298.5 189" stroke="${strap}" stroke-width="3" fill="none" stroke-linecap="round"/><rect x="289.5" y="189.5" width="23" height="4.5" rx="2" fill="${strap}"/><rect x="293" y="189.2" width="5" height="5" rx="1" fill="${L('#8c8c8c')}"/>`;
+  // neck and buff
+  s += `<path d="M297 144L304 144L305 153L297 153Z" fill="${skin}"/><path d="M297 147L305 147L305 150L297 151Z" fill="#000" opacity=".12"/>`;
+  if (o.buff) s += `<path d="M295 145.5h12.5v8.5q-6 2 -12.5 0z" fill="${L('#a64b3c')}"/><path d="M296 149h11M296 151.6h11" stroke="${L('#7f3529')}" stroke-width=".7"/>`;
+  // hood behind the head (rain)
+  if (o.hood) s += `<path d="M288.6 137Q288 118.5 301.2 117.6Q315.4 118 315.6 134Q315.6 146 309.4 152L305.6 147.6Q308.2 140 306 132.4Q302 126.4 294.4 128.4Q291.2 131.4 291.2 137.6Z" fill="${topD}"/>`;
+  // ponytail (behind the head, swings or streams in the wind)
+  const pony = o.windy ? `<path d="M309 127Q323 122.5 336 127.5Q327 129.5 321.5 133Q315 134.6 309 132Z" fill="${hair}"/><path d="M312 128.4Q322 126 331 128" stroke="${hairHi}" stroke-width=".9" fill="none"/>`
+    : `<path d="M309 127Q320 129 322.5 141Q323.6 152 318.4 161Q319.4 149.6 315.4 140.6Q312.4 133.6 308 131.6Z" fill="${hair}"/><path d="M313 131q6 5 6.6 16" stroke="${hairHi}" stroke-width=".9" fill="none"/>`;
+  if (!o.hood) s += `<g${flut}>${pony}</g>`;
+  else s += `<path d="M309.4 151q3.4 4 2.6 9q-2.4 -3.4 -4 -6z" fill="${hair}"/>`;
+  // head and face
+  s += `<ellipse cx="301" cy="136.4" rx="10.3" ry="11.6" fill="${skin}"/>`
+    + `<path d="M291.6 133.6Q289 138.6 290.6 140.6Q291.8 141.2 292.8 140.4Z" fill="${skin}"/>`
+    + `<path d="M292.4 145.8Q297.6 150 304 146.6Q308.4 143.6 309.6 138" stroke="${skinS}" stroke-width="1" fill="none" opacity=".55"/>`
+    + `<ellipse cx="294.8" cy="140.4" rx="2.6" ry="1.6" fill="${L('#e88f86')}" opacity=".45"/>`
+    + `<path d="M291.4 143.6q1.6 .9 3.2 .1" stroke="${L('#b8574f')}" stroke-width="1.3" stroke-linecap="round" fill="none"/>`
+    + `<ellipse cx="304.6" cy="137.6" rx="2" ry="2.8" fill="${skinS}"/><circle cx="304.8" cy="140.8" r=".8" fill="${L('#e3c27a')}"/>`;
+  if (o.shades) s += `<path d="M290.4 132.6h6.8v2.6q0 1.8 -1.8 1.8h-3.2q-1.8 0 -1.8 -1.8z" fill="#1d2026"/><path d="M297.2 133.4L304 134.8" stroke="#1d2026" stroke-width=".9"/>`;
+  else s += `<path d="M292.6 134.6q1.8 -1.6 3.6 0q-1.8 1.2 -3.6 0z" fill="#2a1d17"/><path d="M292.6 134.4l-1 -.9" stroke="#2a1d17" stroke-width=".7" stroke-linecap="round"/>`
+    + `<path d="M291.8 131q2.2 -1.4 4.8 -.4" stroke="${hairD}" stroke-width="1.1" stroke-linecap="round" fill="none"/>`;
+  // hair on the head, then whatever is on top of it
+  if (!o.hood) s += `<path d="M290.4 133Q290 122.6 300.6 122.4Q311.6 122.4 312.2 134Q312.6 142 309.6 147L307 141Q306.6 133 300 131Q295 130.6 292.4 135Z" fill="${hair}"/>`
+    + `<path d="M290.8 133.6Q293 126 300.4 126Q296 128.6 294.6 133.4Z" fill="${hairD}" opacity=".6"/>`
+    + `<path d="M296 124.8Q303 123.4 308.4 127" stroke="${hairHi}" stroke-width="1.4" fill="none" opacity=".85"/><circle cx="309.6" cy="128.4" r="1.7" fill="${L('#3a5f7a')}"/>`;
+  else s += `<path d="M291.4 131.6Q295 127.4 300 128.4Q296 129.6 293.4 134Z" fill="${hair}"/><path d="M289.2 136.4Q289.6 121 301 120.4Q313 120.8 314 133" stroke="${topH}" stroke-width="1.2" fill="none" opacity=".6"/>`;
+  if (o.beanie) s += `<path d="M289.6 132Q289.6 118.4 301 118Q313 118.4 313 131Z" fill="${L('#c9973f')}"/><path d="M289.4 128.4h23.8v4.4h-23.8z" fill="${L('#a87a2c')}"/>`
+    + [294,298,302,306,310].map(x => `<path d="M${x} 120.6v7.4" stroke="${L('#b0852f')}" stroke-width=".7"/>`).join('');
+  if (o.cap) s += `<path d="M290 130Q291.6 120.4 301 120.4Q311 120.4 311.6 130Z" fill="${L('#d8d0bf')}"/><path d="M291 129L280.4 131Q283 132.6 291 131.8Z" fill="${L('#bfb6a2')}"/>`;
+  // front arm: hand on the hip belt, or holding a hot mug when it is cold
+  const sleeve = o.sleeves ? top : skin;
+  if (o.mug) {
+    s += `<path d="M296 158L292.6 180L287.6 173" stroke="${sleeve}" stroke-width="7" stroke-linecap="round" stroke-linejoin="round" fill="none"/><path d="M296 158L292.6 180" stroke="#000" stroke-width="2" opacity=".1" stroke-linecap="round"/>`
+      + `<rect x="281.6" y="166.4" width="6.4" height="8" rx="1.2" fill="${L('#cfc6b6')}"/><path d="M281.8 168.6q-2.4 .4 -2.2 2.6q.2 2 2.2 2" stroke="${L('#cfc6b6')}" stroke-width="1.1" fill="none"/><circle cx="287.4" cy="172.6" r="3.2" fill="${hand}"/>`
+      + `<path class="steam" d="M284 164q-1.6 -2.4 0 -4.6q1.6 -2.2 0 -4.4" stroke="#fff" stroke-width=".9" fill="none" opacity=".6"/><path class="steam" style="animation-delay:-1.2s" d="M286.6 164q-1.6 -2.4 0 -4.6" stroke="#fff" stroke-width=".9" fill="none" opacity=".6"/>`;
+  } else {
+    const fore = o.sleeves ? top : skin;
+    s += `<path d="M296 158L291.6 180" stroke="${o.sleeves ? top : top}" stroke-width="7.4" stroke-linecap="round" fill="none"/><path d="M291.6 180L297 190" stroke="${fore}" stroke-width="6.2" stroke-linecap="round" fill="none"/>`
+      + (o.sleeves ? '' : `<path d="M296 158L293.6 168" stroke="${top}" stroke-width="7.8" stroke-linecap="round"/>`)
+      + `<path d="M296 158L291.6 180" stroke="#000" stroke-width="2" opacity=".1" stroke-linecap="round"/><circle cx="297.6" cy="190.6" r="3.2" fill="${hand}"/>`;
+  }
+  const leanOn = w.wind >= 8;
+  const l1 = -clamp(w.wind / 6, 0, 8), l2 = -clamp(Math.max(w.gust, w.wind) / 4.2, 0, 14), ld = clamp(2.6 - w.wind / 25, .9, 2.6);
+  return `<g${leanOn ? ` class="lean" style="--l1:${l1.toFixed(1)}deg;--l2:${l2.toFixed(1)}deg;--ld:${ld.toFixed(2)}s"` : ''}><g class="breathe">${s}</g></g>`;
 }
-
-// grey the sky by how much cloud, rain, storm and fog there really is
-const greyOf = w => clamp(w.cloud/100*.55 + w.rain*.25 + w.snow*.15 + (w.storm ? .2 : 0) + w.fog*.3, 0, .85);
 
 function scene(d){
   const w = conditions(d), P = PH[w.phase], g = greyOf(w), night = w.night;
@@ -307,41 +368,103 @@ function scene(d){
   let mid = mix(P.mid, target, g*.45), gnd = mix(P.gnd, target, g*.45);
   if (w.snow) { const k = .55 + w.snow*.35; mid = mix(mid, night ? '#6d7a90' : '#e6edf5', k); gnd = mix(gnd, night ? '#7d8aa0' : '#f2f6fa', k + .05); }
   const bg = mix(s1, '#0a1020', .5); setBg(bg);
+  const light = P.light * (1 - g*.25);
+  const L = c => mix(c, night ? '#0b1230' : w.phase === 'day' ? '#2a3140' : '#3a2440', 1 - light);
   const o = outfit(w);
   let seed = 11; const rnd = () => (seed = seed * 16807 % 2147483647) / 2147483647;
   const W = 400, H = 300, sunUp = w.cloud < 88 && w.rain < .5 && !w.storm;
-  // back layer: sky, sun or moon, stars
+  const burning = !w.rain && !w.snow && w.wind < 30 && (o.tier !== 'hot' || w.phase !== 'day');
+  const fy = gy(FIRE) + 5;
+  // shadows fall away from the sun by day and from the fire by night
   let sx = 300, sy = 62;
+  if (!night && w.phase !== 'day') { sx = 262; sy = 176; }
+  const shOp = night ? (burning ? .32 : .12) : .3 * (1 - w.cloud/100*.75);
+  const shadow = (x, y, base) => { const lx = night ? FIRE : sx, len = night ? (burning ? 16 : 0) : w.phase === 'day' ? 9 : 30, dir = Math.sign(x - lx) || 1;
+    return `<ellipse cx="${(x + dir*len*.5).toFixed(1)}" cy="${y.toFixed(1)}" rx="${(base + len*.5).toFixed(1)}" ry="2.8" fill="#000" opacity="${shOp.toFixed(2)}"/>`; };
+  // back layer: sky, sun or moon, stars
   let b = `<defs><linearGradient id="sg" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="${s1}"/><stop offset=".62" stop-color="${s2}"/></linearGradient>`
     + `<mask id="mm"><rect width="400" height="300" fill="#fff"/><circle cx="312" cy="50" r="15" fill="#000"/></mask></defs><rect width="${W}" height="${H}" fill="url(#sg)"/>`;
-  if (night && w.cloud < 70) for (let i=0;i<55;i++) b += `<circle class="tw" style="animation-delay:-${(rnd()*3).toFixed(2)}s;animation-duration:${(1.8+rnd()*2.5).toFixed(1)}s" cx="${r(rnd()*W)}" cy="${r(rnd()*150)}" r="${(rnd()*1.1+.4).toFixed(1)}" fill="#fff"/>`;
+  if (night && w.cloud < 70) for (let i=0;i<60;i++) b += `<circle class="tw" style="animation-delay:-${(rnd()*3).toFixed(2)}s;animation-duration:${(1.8+rnd()*2.5).toFixed(1)}s" cx="${r(rnd()*W)}" cy="${r(rnd()*150)}" r="${(rnd()*1.1+.4).toFixed(1)}" fill="#fff"/>`;
   if (sunUp) {
     const dim = 1 - w.cloud/100*.6;
     if (w.phase === 'day') b += `<circle class="pulse" cx="${sx}" cy="${sy}" r="52" fill="${P.glow}"/><g class="rays" opacity="${(.5*dim).toFixed(2)}">${Array.from({length:12}, (_,i) => { const a = i*Math.PI/6; return `<path d="M${(sx+Math.cos(a)*30).toFixed(1)} ${(sy+Math.sin(a)*30).toFixed(1)}L${(sx+Math.cos(a)*44).toFixed(1)} ${(sy+Math.sin(a)*44).toFixed(1)}" stroke="#ffe48a" stroke-width="3" stroke-linecap="round"/>`; }).join('')}</g><circle cx="${sx}" cy="${sy}" r="22" fill="#ffd65a" opacity="${(.6+.4*dim).toFixed(2)}"/>`;
-    else if (night) b += `<circle class="pulse" cx="${sx}" cy="${sy-6}" r="38" fill="#fff" style="opacity:.08"/><circle cx="${sx}" cy="${sy-6}" r="17" fill="#f4f1d6" mask="url(#mm)" opacity="${(.5+.5*dim).toFixed(2)}"/>`;
-    else { sx = 262; sy = 176; b += `<circle class="pulse" cx="${sx}" cy="${sy}" r="70" fill="${P.glow}"/><circle cx="${sx}" cy="${sy}" r="26" fill="${P.glow}" opacity="${(.6+.4*dim).toFixed(2)}"/>`; }
-  } else if (w.phase === 'day') b += `<circle cx="${sx}" cy="${sy}" r="60" fill="#fff" opacity=".1"/>`;
-  // front layer: hills, lake, tree, ground, person
-  let f = `<path d="M0 182C50 160 90 172 140 166S230 150 290 162S360 168 400 158V200H0Z" fill="${far}"/><rect y="186" width="${W}" height="34" fill="${water}"/>`;
-  if (sunUp && w.phase !== 'day') f += `<rect class="pulse" x="${sx-14}" y="188" width="28" height="24" fill="${P.glow}"/>`;
-  f += `<g class="shim">` + Array.from({length:8}, (_,i) => `<rect x="${r(rnd()*360)}" y="${190+i*3.6}" width="${r(20+rnd()*40)}" height="1.4" fill="#fff" opacity="${(.12+rnd()*.12).toFixed(2)}"/>`).join('') + `</g>`;
+    else if (night) b += `<circle class="pulse" cx="${sx}" cy="${sy-6}" r="38" fill="#fff"/><circle cx="${sx}" cy="${sy-6}" r="17" fill="#f4f1d6" mask="url(#mm)" opacity="${(.5+.5*dim).toFixed(2)}"/>`;
+    else b += `<circle class="pulse" cx="${sx}" cy="${sy}" r="70" fill="${P.glow}"/><circle cx="${sx}" cy="${sy}" r="26" fill="${P.glow}" opacity="${(.6+.4*dim).toFixed(2)}"/>`;
+  } else if (w.phase === 'day') b += `<circle cx="300" cy="62" r="60" fill="#fff" opacity=".1"/>`;
+  // front layer
+  let f = `<defs><radialGradient id="fg"><stop offset="0" stop-color="#ffb35c" stop-opacity=".9"/><stop offset=".45" stop-color="#ff8a3c" stop-opacity=".35"/><stop offset="1" stop-color="#ff7a2c" stop-opacity="0"/></radialGradient>`
+    + `<radialGradient id="lg"><stop offset="0" stop-color="#ffe2a0" stop-opacity=".9"/><stop offset="1" stop-color="#ffcf70" stop-opacity="0"/></radialGradient></defs>`;
+  f += `<path d="M0 182C50 160 90 172 140 166S230 150 290 162S360 168 400 158V200H0Z" fill="${far}"/>`;
+  // a distant tree line along the far ridge
+  const ridge = mix(far, '#000000', .18);
+  for (let x = 4; x < 400; x += 7 + rnd()*6) { const yb = 168 + 8*Math.sin(x/50) + 6; const hgt = 6 + rnd()*7; f += `<path d="M${x.toFixed(1)} ${(yb-hgt).toFixed(1)}l-3 ${hgt.toFixed(1)}h6z" fill="${ridge}"/>`; }
+  f += `<rect y="186" width="${W}" height="34" fill="${water}"/>`;
+  if (sunUp && w.phase !== 'day') f += `<g class="shim">` + [0,1,2,3,4,5].map(i => `<rect x="${(sx - 13 + i*1.6 + rnd()*4).toFixed(1)}" y="${189 + i*4.4}" width="${(26 - i*3).toFixed(1)}" height="1.5" rx=".75" fill="${P.glow}" opacity="${(.55 - i*.07).toFixed(2)}"/>`).join('') + `</g>`;
+  if (night && burning) f += `<ellipse cx="${FIRE}" cy="205" rx="10" ry="10" fill="#ff9a4a" opacity=".22"/>`;
+  f += `<g class="shim">` + Array.from({length:9}, (_,i) => `<rect x="${r(rnd()*360)}" y="${190+i*3.4}" width="${r(20+rnd()*40)}" height="1.3" fill="#fff" opacity="${(.1+rnd()*.12).toFixed(2)}"/>`).join('') + `</g>`;
   f += `<path d="M0 214C70 200 150 212 220 207S340 196 400 204V300H0Z" fill="${mid}"/>`;
-  const leaf = night ? '#10261f' : mix('#2f6a3a', target, g*.4), tx = 196, tb = gy(196);
-  const tsa = clamp(w.wind/5, .4, 8), tsd = clamp(4 - w.wind/12, 1.1, 4);
-  f += `<g class="sway" style="--sa:${tsa.toFixed(1)}deg;--sd:${tsd.toFixed(2)}s"><rect x="${tx-3}" y="${tb-14}" width="6" height="16" fill="#4a3426"/>`
-    + [[150,34,188],[164,40,210],[184,46,tb-10]].map(([top,wd,base]) => `<path d="M${tx} ${top}L${tx-wd/2} ${base}H${tx+wd/2}Z" fill="${leaf}"/><path d="M${tx} ${top}L${tx+wd/2} ${base}H${tx+6}Z" fill="#000" opacity=".15"/>`
-      + (w.snow ? `<path d="M${tx} ${top}L${tx-wd/5} ${top+(base-top)*.38}Q${tx} ${top+(base-top)*.3} ${tx+wd/5} ${top+(base-top)*.38}Z" fill="#fff"/>` : '')).join('') + `</g>`;
+  // pines: one far left for wide screens, one behind the camp
+  const leaf = night ? '#10261f' : mix('#2f6a3a', target, g*.4), tsa = clamp(w.wind/5, .4, 8), tsd = clamp(4 - w.wind/12, 1.1, 4);
+  const pine = (tx, k, cls) => { const tb = gy(tx); const T = (top, wd, base) => [tb - (tb - top)*k, wd*k, tb - (tb - base)*k];
+    return shadow(tx, tb + 1, 14*k) + `<g class="sway" style="--sa:${(tsa*(cls ? 1 : .8)).toFixed(1)}deg;--sd:${tsd.toFixed(2)}s"><rect x="${tx-3*k}" y="${tb-14*k}" width="${6*k}" height="${16*k}" fill="${L('#4a3426')}"/>`
+      + [[150,34,188],[164,40,210],[184,46,tb-10]].map(a => T(...a)).map(([top,wd,base]) => `<path d="M${tx} ${top.toFixed(1)}L${(tx-wd/2).toFixed(1)} ${base.toFixed(1)}H${(tx+wd/2).toFixed(1)}Z" fill="${leaf}"/><path d="M${tx} ${top.toFixed(1)}L${(tx+wd/2).toFixed(1)} ${base.toFixed(1)}H${(tx+6*k).toFixed(1)}Z" fill="#000" opacity=".18"/>`
+        + (w.snow ? `<path d="M${tx} ${top.toFixed(1)}L${(tx-wd/5).toFixed(1)} ${(top+(base-top)*.38).toFixed(1)}Q${tx} ${(top+(base-top)*.3).toFixed(1)} ${(tx+wd/5).toFixed(1)} ${(top+(base-top)*.38).toFixed(1)}Z" fill="#fff"/>` : '')).join('') + `</g>`; };
+  f += pine(70, .85) + pine(108, .6);
+  f += pine(186, 1, 1);
   let gp = `M0 ${gy(0).toFixed(1)}`; for (let x=20;x<=W;x+=20) gp += `L${x} ${gy(x).toFixed(1)}`;
   f += `<path d="${gp}V${H}H0Z" fill="${gnd}"/>`;
-  if (!w.snow) { const gc = mix(gnd, '#ffffff', night ? .08 : .25), gsa = clamp(w.wind/2.2, 2, 22), gsd = clamp(2.6 - w.wind/20, .45, 2.6);
+  // rocks
+  for (const [x, k] of [[136,1],[150,.6],[268,.7],[388,1.1]]) { const y = gy(x) + 3; f += shadow(x, y + 1, 7*k) + `<path d="M${x-8*k} ${y}q2 -8 8 -9q7 1 8 9z" fill="${L(mix('#7c7a74', target, g*.3))}"/><path d="M${x} ${y-9*k}q7 1 8 9h-5q0 -6 -3 -9z" fill="#000" opacity=".15"/>`; }
+  // tent
+  const tb = gy(TENT) + 1, tent = L('#9a5b3c'), tentD = L('#6e3f28');
+  f += shadow(TENT, tb + 1, 38);
+  f += `<path d="M196 ${tb}Q205 ${tb-40} ${TENT} ${tb-45}Q259 ${tb-40} 268 ${tb}Z" fill="${tent}"/>`
+    + `<path d="M${TENT} ${tb-45}Q259 ${tb-40} 268 ${tb}L238 ${tb}Z" fill="#000" opacity=".2"/>`
+    + `<path d="M200 ${tb}Q${TENT} ${tb-64} 264 ${tb}" stroke="${L('#c98a5e')}" stroke-width=".9" fill="none" opacity=".6"/>`
+    + `<path d="M224 ${tb}L${TENT} ${tb-31}L241 ${tb}Z" fill="${L('#2a1d17')}"/>`
+    + `<g class="flut" style="--fd:${clamp(1.4 - w.wind/30, .3, 1.4).toFixed(2)}s"><path d="M${TENT} ${tb-31}L241 ${tb}L246 ${tb-4}Q240 ${tb-18} ${TENT+1} ${tb-31}Z" fill="${tentD}"/></g>`
+    + `<path d="M206 ${tb-27}L186 ${tb+2}M258 ${tb-27}L280 ${tb+2}" stroke="${L('#d9d2c3')}" stroke-width=".6" opacity=".55"/>`;
+  if (night) f += `<circle cx="239" cy="${tb-22}" r="16" fill="url(#lg)" class="glowf" style="--g1:.45;--g2:.6"/><rect x="237.4" y="${tb-25}" width="3.2" height="5" rx="1" fill="#ffe7a8"/>`;
+  // tarp over camp and gear when it is wet or snowing
+  const wetCamp = w.rain > 0 || w.snow > 0;
+  if (wetCamp) {
+    const tarp = L('#5f6b4a'), tarpD = L('#454e35'), ba = clamp(.01 + w.wind/900, .01, .05), bd = clamp(1.8 - w.wind/30, .45, 1.8);
+    f += `<path d="M186 ${gy(186)-58}L${TENT+6} ${tb-62}M${TENT+6} ${tb-62}L292 ${gy(292)+2}M186 ${gy(186)-58}L180 ${gy(180)+2}" stroke="${L('#d9d2c3')}" stroke-width=".7" opacity=".6"/>`
+      + `<g class="billow" style="--ba:${ba.toFixed(3)};--bd:${bd.toFixed(2)}s"><path d="M190 ${tb-58}Q${TENT} ${tb-66} 276 ${tb-58}L294 ${tb-20}Q${TENT+10} ${tb-30} 178 ${tb-18}Z" fill="${tarp}"/>`
+      + `<path d="M190 ${tb-58}Q${TENT} ${tb-66} 276 ${tb-58}L281 ${tb-48}Q${TENT} ${tb-56} 186 ${tb-48}Z" fill="#fff" opacity=".07"/><path d="M178 ${tb-18}Q${TENT+10} ${tb-30} 294 ${tb-20}" stroke="${tarpD}" stroke-width="1.4" fill="none"/></g>`
+      + (w.snow ? `<path d="M192 ${tb-60}Q${TENT} ${tb-68} 274 ${tb-60}L276 ${tb-56}Q${TENT} ${tb-63} 190 ${tb-56}Z" fill="#fff" opacity=".9"/>` : '');
+    const gx = 272, gyy = gy(gx) + 3;
+    f += shadow(gx, gyy + 1, 10) + `<path d="M${gx-11} ${gyy}q1 -12 9 -13q4 -4 9 -1q5 3 4 14z" fill="${tarp}"/><path d="M${gx-9} ${gyy-7}q9 -3 19 0" stroke="${tarpD}" stroke-width="1" fill="none"/>`;
+  } else {
+    // firewood stack
+    const wx = 270, wy = gy(wx) + 4;
+    f += shadow(wx, wy, 9) + [0,1,2].map(i => `<rect x="${wx-9 + i*1.5}" y="${wy-3.2-i*2.8}" width="${16 - i*3}" height="3" rx="1.5" fill="${L(i % 2 ? '#6a4a30' : '#5a3b26')}"/><circle cx="${wx-9 + i*1.5}" cy="${wy-1.7-i*2.8}" r="1.5" fill="${L('#c9a57a')}"/>`).join('');
+  }
+  // fire pit
+  f += [-9,-6,-2,2,6,9].map((dx, i) => `<ellipse cx="${FIRE+dx}" cy="${fy + (i % 2 ? -.6 : .6)}" rx="3.2" ry="2" fill="${L('#77736b')}"/><ellipse cx="${FIRE+dx}" cy="${fy - .6}" rx="2.2" ry=".9" fill="#fff" opacity=".12"/>`).join('');
+  f += `<path d="M${FIRE-8} ${fy-1}L${FIRE+7} ${fy-6}" stroke="${L('#4a3020')}" stroke-width="2.6" stroke-linecap="round"/><path d="M${FIRE+8} ${fy-1}L${FIRE-6} ${fy-6}" stroke="${L('#5a3b26')}" stroke-width="2.6" stroke-linecap="round"/>`;
+  if (!burning) f += `<ellipse cx="${FIRE}" cy="${fy-2}" rx="6" ry="1.6" fill="#222" opacity=".6"/>`;
+  // grass
+  if (!w.snow) { const gc = mix(gnd, '#ffffff', night ? .08 : .25), gc2 = mix(gnd, '#000000', .2), gsa = clamp(w.wind/2.2, 2, 22), gsd = clamp(2.6 - w.wind/20, .45, 2.6);
     let tufts = '';
-    for (let i=0;i<36;i++){ const x = r(120 + rnd()*280), y = gy(x) + 2 + rnd()*10;
-      tufts += `<path d="M${x} ${y.toFixed(1)}q-1 -6 -3 -9M${x} ${y.toFixed(1)}q1 -7 2 -11M${x} ${y.toFixed(1)}q2 -4 5 -6" stroke="${gc}" stroke-width="1.3" fill="none" stroke-linecap="round"/>`; }
+    for (let i=0;i<48;i++){ const x = r(rnd()*400), y = gy(x) + 2 + rnd()*12; if (Math.abs(x - FIRE) < 14 || (x > 196 && x < 268 && y < gy(x) + 5)) continue;
+      tufts += `<path d="M${x} ${y.toFixed(1)}q-1 -6 -3 -9M${x} ${y.toFixed(1)}q1 -7 2 -11M${x} ${y.toFixed(1)}q2 -4 5 -6" stroke="${i % 3 ? gc : gc2}" stroke-width="1.3" fill="none" stroke-linecap="round"/>`; }
     f += `<g class="sway" style="--sa:${gsa.toFixed(1)}deg;--sd:${gsd.toFixed(2)}s">${tufts}</g>`; }
-  if (w.rain) f += `<ellipse cx="282" cy="${(gy(282)+12).toFixed(1)}" rx="${r(18 + w.rain*24)}" ry="3.2" fill="${mix(s2,'#ffffff',.3)}" opacity=".35"/>`;
-  f += `<g transform="translate(${FX} ${(gy(FX)+6).toFixed(1)}) scale(${FK}) translate(-300 -253)">${person(o, P.light * (1 - g*.2), w)}</g>`;
-  const label = `${wmo(d.current.weather_code)[0]}, wind ${r(w.wind)} mph`;
-  return {w, o, sx, sy,
+  if (w.rain) f += `<ellipse cx="318" cy="${(gy(318)+13).toFixed(1)}" rx="${r(16 + w.rain*24)}" ry="3" fill="${mix(s2,'#ffffff',.3)}" opacity=".32"/>`;
+  // the hiker
+  f += shadow(FX, gy(FX) + 6.5, 16);
+  f += `<g transform="translate(${FX} ${(gy(FX)+6).toFixed(1)}) scale(${FK}) translate(-300 -253)">${person(o, w, L)}</g>`;
+  // flames and their glow sit on top so they stay bright
+  if (burning) {
+    const lean = clamp(w.wind * 1.2, 0, 34), gs = night ? 1 : .55;
+    f += `<circle cx="${FIRE}" cy="${fy-8}" r="${night ? 78 : 40}" fill="url(#fg)" class="glowf" style="--g1:${(.45*gs).toFixed(2)};--g2:${(.7*gs).toFixed(2)}"/>`
+      + `<g transform="translate(${FIRE} ${fy-2}) skewX(${(-lean).toFixed(1)}) translate(${-FIRE} ${-(fy-2)})">`
+      + `<path class="flick" style="--fk:.52s" d="M${FIRE-8} ${fy-2}Q${FIRE-7} ${fy-15} ${FIRE} ${fy-25}Q${FIRE+2} ${fy-15} ${FIRE+8} ${fy-2}Z" fill="#e8642a"/>`
+      + `<path class="flick" style="--fk:.4s" d="M${FIRE-5} ${fy-2}Q${FIRE-3} ${fy-12} ${FIRE+.5} ${fy-19}Q${FIRE+2} ${fy-11} ${FIRE+5} ${fy-2}Z" fill="#f6a623"/>`
+      + `<path class="flick" style="--fk:.31s" d="M${FIRE-2.5} ${fy-2}Q${FIRE-1} ${fy-8} ${FIRE} ${fy-12}Q${FIRE+1.5} ${fy-7} ${FIRE+2.5} ${fy-2}Z" fill="#ffe7a3"/></g>`;
+  }
+  const label = `${wmo(d.current.weather_code)[0]}, feels like ${r(d.current.apparent_temperature)}°, wind ${r(w.wind)} mph`;
+  return {w, o, burning, fy, wetCamp,
     html: `<svg class="scene" viewBox="0 0 ${W} ${H}" preserveAspectRatio="xMaxYMax slice" aria-hidden="true">${b}</svg>`
       + `<canvas class="fx" id="fxBack"></canvas>`
       + `<svg class="scene" viewBox="0 0 ${W} ${H}" preserveAspectRatio="xMaxYMax slice" role="img" aria-label="${esc(label)}">${f}</svg>`
@@ -357,12 +480,11 @@ function stopFx(){ if (!fx) return; cancelAnimationFrame(fx.raf); fx.ro.disconne
 function startFx(sc){
   stopFx();
   const hero = $('.hero'), cb = $('#fxBack'), cf = $('#fxFront'); if (!hero || !cb) return;
-  const w = sc.w, R = Math.random;
+  const w = sc.w, R = Math.random, day = w.phase === 'day';
   const S = {w, cb, cf, b: cb.getContext('2d'), f: cf.getContext('2d'), raf: 0, t: 0, last: performance.now(), vx0: 0, vy0: 0, k: 1, ox: 0, oy: 0, dpr: 1, on: true,
-    clouds: [], drops: [], flakes: [], splash: [], streaks: [], leaves: [], fogs: [], flash: 0, bolt: null, boltT: 0, nextBolt: 2 + R()*4};
-  const umb = sc.o.umbrella ? (() => { const [x1, y1] = figPt(236, 104), [x2] = figPt(322, 104), [, yt] = figPt(279, 70); return {x1, x2, y: (y1 + yt) / 2}; })() : null;
+    clouds: [], drops: [], flakes: [], splash: [], streaks: [], leaves: [], fogs: [], smoke: [], embers: [], flies: [], birds: [], flash: 0, bolt: null, boltT: 0, nextBolt: 2 + R()*4, smokeT: 0, emberT: 0};
   const landY = (x, z) => gy(x) + 2 + z * 26;
-  // clouds sized and counted from real cloud cover
+  const tarpTop = x => x > 180 && x < 294 && sc.wetCamp ? gy(TENT) + 1 - 60 + Math.abs(x - TENT - 4) * .02 : null;
   const nC = Math.round(w.cloud / 100 * 9);
   for (let i=0;i<nC;i++){ const k = .7 + R()*.9; S.clouds.push({x: R()*480 - 60, y: 6 + R()*(w.cloud > 85 ? 120 : 95), k, v: 2.5 + R()*2 + w.wind*.55, puffs: Array.from({length: 5 + (R()*3|0)}, (_,j) => [j*14 - 30 + R()*8, -R()*16, 13 + R()*12]), shade: .06 + R()*.08}); }
   const nR = w.rain ? Math.round(30 + w.rain * 280) : 0;
@@ -378,6 +500,9 @@ function startFx(sc){
   const newLeaf = () => ({x: -20 - R()*300, y: 150 + R()*90, ph: R()*6.28, sp: R()*6.28, c: R() < .5 ? '#6f8f3a' : '#b9823a'});
   for (let i=0;i<nL;i++) S.leaves.push(newLeaf());
   if (w.fog) for (let i=0;i<6;i++) S.fogs.push({x: R()*400 - 200, y: 120 + i*26 + R()*10, wd: 260 + R()*200, h: 14 + R()*14, v: 3 + R()*4 + w.wind*.3, a: (.08 + R()*.08) * w.fog});
+  if (w.night && !w.rain && !w.snow && w.feels >= 58 && w.wind < 14) for (let i=0;i<14;i++) S.flies.push({x: 150 + R()*250, y: 200 + R()*60, ph: R()*6.28, bl: R()*6.28});
+  if (day && !w.rain && !w.snow && !w.storm && w.wind < 18 && w.cloud < 85) for (let i=0;i<3;i++) S.birds.push({x: -30 - i*22 - R()*200, y: 60 + R()*50 + i*6, ph: R()*6.28, v: 22 + R()*8});
+  const smoking = sc.burning || !sc.wetCamp;   // a burning fire smokes; a doused one smoulders a little
 
   function fit(){
     const Wp = hero.clientWidth, Hp = hero.clientHeight, dpr = Math.min(2, devicePixelRatio || 1);
@@ -390,20 +515,37 @@ function startFx(sc){
 
   function frame(now){
     const dt = Math.min(.05, (now - S.last) / 1000); S.last = now; S.t += dt;
-    const t = S.t, gk = gustK(t), wind = w.wind * gk, windV = wind * 6.5;
+    const t = S.t, gk = gustK(t), windV = w.wind * gk * 6.5;
     const B = S.b, F = S.f, m = [S.k*S.dpr, 0, 0, S.k*S.dpr, S.ox*S.dpr, S.oy*S.dpr];
     for (const c of [B, F]) { c.setTransform(1,0,0,1,0,0); c.clearRect(0, 0, cb.width, cb.height); c.setTransform(...m); }
-    // clouds drift with the wind
     for (const c of S.clouds) {
       c.x += c.v * gk * dt; if (c.x - 60*c.k > 400) c.x = S.vx0 - 70*c.k - R()*40;
       B.fillStyle = sc.cloudCol; cloudPath(B, c); B.fill();
       B.fillStyle = `rgba(0,0,0,${c.shade})`; B.beginPath(); B.rect(c.x - 32*c.k, c.y + 2*c.k, 88*c.k, 9*c.k); B.fill();
+      // cloud shadows sliding across the ground on sunny days
+      if (day && w.cloud < 90) { F.fillStyle = 'rgba(0,0,0,.07)'; F.beginPath(); F.ellipse(c.x + 10*c.k + 30, 262 + c.y*.25, 46*c.k, 9*c.k, 0, 0, 6.283); F.fill(); }
     }
-    // fog banks
+    // birds gliding over on calm days
+    F.lineCap = 'round'; F.lineJoin = 'round';
+    for (const bd of S.birds) { bd.x += bd.v * dt; if (bd.x > 430) { bd.x = S.vx0 - 40 - R()*260; bd.y = 55 + R()*60; }
+      const fl = Math.sin(t*9 + bd.ph) * 2.6; F.strokeStyle = 'rgba(30,40,55,.75)'; F.lineWidth = .9;
+      F.beginPath(); F.moveTo(bd.x - 4, bd.y - fl); F.quadraticCurveTo(bd.x - 2, bd.y - 1, bd.x, bd.y); F.quadraticCurveTo(bd.x + 2, bd.y - 1, bd.x + 4, bd.y - fl); F.stroke(); }
+    // campfire smoke and embers, pushed by the wind
+    if (smoking) { S.smokeT -= dt; if (S.smokeT <= 0) { S.smokeT = sc.burning ? .22 : .7; S.smoke.push({x: FIRE + (R()-.5)*3, y: sc.fy - (sc.burning ? 20 : 4), r: 2, a: sc.burning ? .2 : .1, life: 0}); } }
+    for (let i = S.smoke.length - 1; i >= 0; i--) { const p = S.smoke[i]; p.life += dt; if (p.life > 4.5) { S.smoke.splice(i, 1); continue; }
+      p.x += (4 + windV * .55) * dt; p.y -= (16 - Math.min(12, w.wind * .3)) * dt; p.r += 3.2 * dt;
+      F.fillStyle = w.night ? `rgba(150,155,170,${(p.a * (1 - p.life/4.5)).toFixed(3)})` : `rgba(215,215,215,${(p.a * (1 - p.life/4.5)).toFixed(3)})`; F.beginPath(); F.arc(p.x, p.y, p.r, 0, 6.283); F.fill(); }
+    if (sc.burning) { S.emberT -= dt; if (S.emberT <= 0) { S.emberT = .25 + R()*.3; S.embers.push({x: FIRE + (R()-.5)*6, y: sc.fy - 10, vx: (R()-.5)*8, vy: -24 - R()*14, life: 0}); } }
+    for (let i = S.embers.length - 1; i >= 0; i--) { const e = S.embers[i]; e.life += dt; if (e.life > 1.6) { S.embers.splice(i, 1); continue; }
+      e.x += (e.vx + windV * .4) * dt; e.y += e.vy * dt; e.vy += 6 * dt;
+      F.fillStyle = `rgba(255,${160 + r(R()*60)},70,${(1 - e.life/1.6).toFixed(2)})`; F.fillRect(e.x, e.y, .9, .9); }
+    // fireflies on warm, calm nights
+    for (const fl of S.flies) { fl.ph += dt*.6; fl.x += Math.cos(fl.ph*1.3) * 5 * dt; fl.y += Math.sin(fl.ph) * 4 * dt;
+      const a = Math.max(0, Math.sin(t*1.7 + fl.bl)); if (a < .05) continue;
+      F.fillStyle = `rgba(220,255,140,${(a*.9).toFixed(2)})`; F.beginPath(); F.arc(fl.x, fl.y, .9, 0, 6.283); F.fill();
+      F.fillStyle = `rgba(220,255,140,${(a*.18).toFixed(2)})`; F.beginPath(); F.arc(fl.x, fl.y, 3.2, 0, 6.283); F.fill(); }
     for (const fg of S.fogs) { fg.x += fg.v * dt; if (fg.x > 420) fg.x = S.vx0 - fg.wd;
       F.fillStyle = `rgba(255,255,255,${fg.a})`; F.beginPath(); F.roundRect ? F.roundRect(fg.x, fg.y, fg.wd, fg.h, fg.h/2) : F.rect(fg.x, fg.y, fg.wd, fg.h); F.fill(); }
-    // wind streaks and leaves
-    F.lineCap = 'round';
     for (const s of S.streaks) {
       s.x += (60 + windV * 1.6) * dt; if (s.x > 440) Object.assign(s, newStreak(true));
       const yy = s.y + Math.sin(t*2 + s.ph) * 4;
@@ -413,21 +555,19 @@ function startFx(sc){
     for (const l of S.leaves) { l.x += (40 + windV * 1.3) * dt; l.y += Math.sin(t*3 + l.ph) * 18 * dt + 4*dt; l.sp += dt * 8;
       if (l.x > 420 || l.y > 300) Object.assign(l, newLeaf());
       F.save(); F.translate(l.x, l.y); F.rotate(l.sp); F.fillStyle = l.c; F.beginPath(); F.ellipse(0, 0, 3.2, 1.5, 0, 0, 6.283); F.fill(); F.restore(); }
-    // rain: falls, slants with the wind, splashes where it lands
+    // rain: falls, slants with the wind, splashes on the ground, the tarp and the puddle
     if (S.drops.length) {
-      const slant = windV / 320;
-      F.lineWidth = 1;
       for (const p of S.drops) {
-        const vx = windV * (.85 + p.z*.3);
+        const vx = windV * (.85 + p.z*.3), py = p.y;
         p.x += vx * dt; p.y += p.v * dt;
-        let hit = 0;
-        if (umb && p.x > umb.x1 && p.x < umb.x2 && p.y >= umb.y && p.y - p.v*dt < umb.y && p.z > .45) hit = umb.y;
+        let hit = 0; const tt = p.z > .4 ? tarpTop(p.x) : null;
+        if (tt != null && p.y >= tt && py < tt) hit = tt;
         else if (p.y >= landY(p.x, p.z)) hit = landY(p.x, p.z);
-        if (hit) { if (S.splash.length < 260) S.splash.push({x: p.x, y: hit, z: p.z, t: 0}); Object.assign(p, newDrop(true)); p.x -= slant * 160; continue; }
+        if (hit) { if (S.splash.length < 260) S.splash.push({x: p.x, y: hit, z: p.z, t: 0}); Object.assign(p, newDrop(true)); p.x -= windV / 2; continue; }
         F.strokeStyle = `rgba(215,235,255,${(.22 + p.z*.4).toFixed(2)})`; F.lineWidth = .5 + p.z*.9;
         F.beginPath(); F.moveTo(p.x, p.y); F.lineTo(p.x - vx/p.v*p.len, p.y - p.len); F.stroke();
       }
-      for (let i = S.splash.length - 1; i >= 0; i--) { const s = S.splash[i]; s.t += dt; const life = .28;
+      for (let i = S.splash.length - 1; i >= 0; i--) { const s = S.splash[i]; if (s.snow) continue; s.t += dt; const life = .28;
         if (s.t > life) { S.splash.splice(i, 1); continue; }
         const q = s.t / life, rr = (1.5 + s.z*3.5) * (.4 + q);
         F.strokeStyle = `rgba(225,240,255,${((1-q)*(.3 + s.z*.4)).toFixed(2)})`; F.lineWidth = .6 + s.z*.5;
@@ -436,17 +576,16 @@ function startFx(sc){
           F.fillRect(s.x - rr*.9, s.y - hgt, .9, .9); F.fillRect(s.x + rr*.8, s.y - hgt*.8, .9, .9); }
       }
     }
-    // snow: drifts and wobbles, settles and fades
     for (const p of S.flakes) {
       p.x += (windV * .55 + Math.sin(t*1.3 + p.ph) * 9) * dt; p.y += p.v * dt;
-      if (p.y >= landY(p.x, p.z)) { if (S.splash.length < 200) S.splash.push({x: p.x, y: landY(p.x, p.z), z: p.z, t: 0, snow: p.rad}); Object.assign(p, newFlake(true)); continue; }
+      const tt = p.z > .4 ? tarpTop(p.x) : null, ly = tt != null && p.y < tt + 4 && p.y >= tt ? tt : (p.y >= landY(p.x, p.z) ? landY(p.x, p.z) : null);
+      if (ly != null) { if (S.splash.length < 200) S.splash.push({x: p.x, y: ly, z: p.z, t: 0, snow: p.rad}); Object.assign(p, newFlake(true)); continue; }
       if (p.x > 430) p.x = S.vx0 - 20;
       F.fillStyle = `rgba(255,255,255,${(.55 + p.z*.4).toFixed(2)})`; F.beginPath(); F.arc(p.x, p.y, p.rad, 0, 6.283); F.fill();
     }
     if (S.flakes.length) for (let i = S.splash.length - 1; i >= 0; i--) { const s = S.splash[i]; if (!s.snow) continue; s.t += dt;
       if (s.t > 1.2) { S.splash.splice(i, 1); continue; }
       F.fillStyle = `rgba(255,255,255,${(.8*(1 - s.t/1.2)).toFixed(2)})`; F.beginPath(); F.arc(s.x, s.y, s.snow, 0, 6.283); F.fill(); }
-    // lightning
     if (w.storm) {
       S.nextBolt -= dt;
       if (S.nextBolt <= 0) { S.flash = 1; S.boltT = .18; S.nextBolt = (2.5 + R()*7) * (1.3 - w.rain*.4);
@@ -503,10 +642,10 @@ function render(){
   const days = dl.time.map((t,i) => { const a = (dl.temperature_2m_min[i]-lo)/span*100, b = (dl.temperature_2m_max[i]-lo)/span*100, pp = dl.precipitation_probability_max[i];
     const dot = i === 0 ? `<em style="left:${((c.temperature_2m-lo)/span*100).toFixed(1)}%"></em>` : '';
     return `<button class="day" data-day="${i}" aria-label="${esc(longDate(t))} hourly details"><span class="n">${i ? dow(t) : 'Today'}</span>${icon(dl.weather_code[i])}<span class="pp">${pp >= 20 ? pp+'%' : ''}</span><span class="lo">${r(dl.temperature_2m_min[i])}°</span><span class="track"><i style="left:${a.toFixed(1)}%;width:${Math.max(2,b-a).toFixed(1)}%"></i>${dot}</span><span class="hi">${r(dl.temperature_2m_max[i])}°</span><span class="chev">›</span></button>`; }).join('');
-  const sp = unit === 'F' ? 'mph' : 'km/h', pu = unit === 'F' ? 'in' : 'mm';
   const uv = dl.uv_index_max[0] ?? 0, aqi = d.aqi;
   const press = unit === 'F' ? (c.pressure_msl * 0.02953).toFixed(2) + ' inHg' : r(c.pressure_msl) + ' hPa';
   const precipToday = dl.precipitation_sum[0] ?? 0;
+  const tile = (key, title, body) => `<button class="tile" data-info="${key}"><h2><span>${title}</span><span class="chev">›</span></h2>${body}</button>`;
   const sc = scene(d);
   $('#app').innerHTML = `
     <section class="hero">${sc.html}
@@ -518,104 +657,203 @@ function render(){
     <section class="card"><h2>Next 24 hours</h2><div class="hours" tabindex="0" aria-label="Hourly forecast">${hours}</div></section>
     <section class="card"><h2>10-day forecast · tap a day for its hours</h2><div class="days">${days}</div></section>
     <div class="tiles">
-      <div class="tile"><h2>Wind</h2><div class="v">${r(c.wind_speed_10m)} <small style="font-size:16px">${sp}</small></div><div class="d"><span class="arrow" style="transform:rotate(${c.wind_direction_10m+180}deg)">↑</span> From the ${compass(c.wind_direction_10m)} · gusts ${r(c.wind_gusts_10m)}</div></div>
-      <div class="tile"><h2>Humidity</h2><div class="v">${r(c.relative_humidity_2m)}%</div><div class="d">Dew point ${r(d.hourly.dew_point_2m[d._h])}°</div></div>
-      <div class="tile"><h2>UV index</h2><div class="v">${r(uv)}</div><div class="meter"><em style="left:${Math.min(100, uv/11*100).toFixed(0)}%"></em></div><div class="d">${uvWord(uv)} today</div></div>
-      <div class="tile"><h2>Air quality</h2>${aqi == null ? '<div class="v">—</div><div class="d">Not available here</div>' : `<div class="v">${r(aqi)}</div><div class="meter"><em style="left:${Math.min(100, aqi/300*100).toFixed(0)}%"></em></div><div class="d">${aqiWord(aqi)}</div>`}</div>
-      <div class="tile"><h2>Sunrise</h2><div class="v">${hm(dl.sunrise[0]).replace(/ (AM|PM)/,'<small style="font-size:16px"> $1</small>')}</div><div class="d">Sunset ${hm(dl.sunset[0])}</div></div>
-      <div class="tile"><h2>Precipitation</h2><div class="v">${precipToday.toFixed(unit === 'F' ? 2 : 1)} <small style="font-size:16px">${pu}</small></div><div class="d">Expected today · pressure ${press}</div></div>
+      ${tile('wind', 'Wind', `<div class="v">${r(c.wind_speed_10m)} <small style="font-size:16px">${sp()}</small></div><div class="d"><span class="arrow" style="transform:rotate(${c.wind_direction_10m+180}deg)">↑</span> From the ${compass(c.wind_direction_10m)} · gusts ${r(c.wind_gusts_10m)}</div>`)}
+      ${tile('humidity', 'Humidity', `<div class="v">${r(c.relative_humidity_2m)}%</div><div class="d">Dew point ${r(d.hourly.dew_point_2m[d._h])}°</div>`)}
+      ${tile('uv', 'UV index', `<div class="v">${r(uv)}</div><div class="meter"><em style="left:${Math.min(100, uv/11*100).toFixed(0)}%"></em></div><div class="d">${uvWord(uv)} today</div>`)}
+      ${tile('aqi', 'Air quality', aqi == null ? '<div class="v">—</div><div class="d">Not available here</div>' : `<div class="v">${r(aqi)}</div><div class="meter"><em style="left:${Math.min(100, aqi/300*100).toFixed(0)}%"></em></div><div class="d">${aqiWord(aqi)}</div>`)}
+      ${tile('sun', 'Sunrise', `<div class="v">${hm(dl.sunrise[0]).replace(/ (AM|PM)/,'<small style="font-size:16px"> $1</small>')}</div><div class="d">Sunset ${hm(dl.sunset[0])}</div>`)}
+      ${tile('precip', 'Precipitation', `<div class="v">${precipToday.toFixed(unit === 'F' ? 2 : 1)} <small style="font-size:16px">${pu()}</small></div><div class="d">Expected today · pressure ${press}</div>`)}
     </div>
     <div class="foot">Updated ${esc(d._at)} · Weather data by <a href="https://open-meteo.com/" target="_blank" rel="noopener">Open-Meteo</a></div>`;
   startFx(sc);
 }
 
-/* ---------- one day, hour by hour ---------- */
+/* ---------- charts with a touch slider ---------- */
 let chart = null;
-function openDay(i){
-  const d = data; if (!d) return;
-  const dl = d.daily, H = d.hourly, date = dl.time[i];
-  const idx = H.time.map((t,k) => t.startsWith(date) ? k : -1).filter(k => k >= 0);
-  const pu = unit === 'F' ? 'in' : 'mm', sp = unit === 'F' ? 'mph' : 'km/h', dec = unit === 'F' ? 2 : 1;
-  const nowKey = d.current.time.slice(0,13);
-  const shortDate = longDate(date).split(', ').slice(1).join(', ');
-  $('#dayTitle').textContent = i === 0 ? 'Today, ' + shortDate : i === 1 ? 'Tomorrow, ' + shortDate : longDate(date);
-  const rows = idx.map(k => { const t = H.time[k], pp = H.precipitation_probability[k], amt = H.precipitation[k];
-    const cls = t.slice(0,13) === nowKey ? ' nowrow' : (i === 0 && t.slice(0,13) < nowKey ? ' past' : '');
-    return `<div class="hrow${cls}"><span>${t.slice(0,13) === nowKey ? 'Now' : hh(t)}</span>${icon(H.weather_code[k], H.is_day[k])}<b style="font-weight:500">${r(H.temperature_2m[k])}°</b><span class="fl">${r(H.apparent_temperature[k])}°</span><span class="rn">${pp}%${amt > 0 ? ' · ' + amt.toFixed(dec) + ' ' + pu : ''}</span></div>`; }).join('');
-  $('#dayBody').innerHTML = `
-    <div class="dsum">${icon(dl.weather_code[i])}<div><b>${esc(wmo(dl.weather_code[i])[0])}</b><span>High ${r(dl.temperature_2m_max[i])}° · Low ${r(dl.temperature_2m_min[i])}°</span></div></div>
-    <div class="facts">
-      <div class="fact"><small>Rain chance</small><b>${dl.precipitation_probability_max[i] ?? 0}%</b></div>
-      <div class="fact"><small>Rain total</small><b>${(dl.precipitation_sum[i] ?? 0).toFixed(dec)} ${pu}</b></div>
-      <div class="fact"><small>Wind up to</small><b>${r(dl.wind_speed_10m_max[i])} ${sp}</b></div>
-      <div class="fact"><small>UV index</small><b>${r(dl.uv_index_max[i] ?? 0)} · ${uvWord(dl.uv_index_max[i] ?? 0)}</b></div>
-      <div class="fact"><small>Sunrise</small><b>${hm(dl.sunrise[i])}</b></div>
-      <div class="fact"><small>Sunset</small><b>${hm(dl.sunset[i])}</b></div>
-    </div>
-    <div class="legend"><span><i style="background:var(--warm)"></i>Temperature</span><span><i style="background:repeating-linear-gradient(90deg,#fff 0 4px,transparent 4px 7px)"></i>Feels like</span><span><i style="background:var(--cold);height:8px"></i>Rain chance</span></div>
-    <div class="hint">Touch and slide across the chart to read any time of day</div>
-    <div class="dchart" id="dwrap"><svg id="dchart" aria-label="Temperature, feels like and rain chance through the day"></svg>
-      <div class="scrub" id="scrub"><i class="sl"></i><i class="dot df"></i><i class="dot dt"></i><b class="tip"></b></div></div>
-    <div class="hrow head"><span>Time</span><span></span><span>Temp</span><span>Feels</span><span>Rain</span></div>
-    ${rows}`;
-  $('#daySheet').classList.add('open');
-  $('#daySheet .panel').scrollTop = 0;
-  chart = {idx};
-  requestAnimationFrame(() => {
-    drawDay();
-    if (i === 0) { const nr = $('#dayBody .nowrow'); if (nr) $('#daySheet .panel').scrollTop = Math.max(0, nr.offsetTop - 360); }
-  });
-  bindScrub();
-}
-function drawDay(){
+const chartBlock = legend => `<div class="legend">${legend}</div><div class="hint">Touch and slide across the chart to read any time</div>
+  <div class="dchart" id="dwrap"><svg id="dchart"></svg><div class="scrub" id="scrub"><i class="sl"></i><b class="tip"></b></div></div>`;
+const leg = (color, text, style='') => `<span><i style="background:${color};${style}"></i>${text}</span>`;
+function drawChart(){
   const s = $('#dchart'); if (!s || !chart) return;
-  const H = data.hourly, idx = chart.idx, W = s.clientWidth, Ht = s.clientHeight, L = 34, R = 10, T = 36, B = 24;
-  const t = idx.map(k => H.temperature_2m[k]), f = idx.map(k => H.apparent_temperature[k]), pp = idx.map(k => H.precipitation_probability[k]);
-  let lo = Math.floor(Math.min(...t, ...f)), hi = Math.ceil(Math.max(...t, ...f)); if (hi - lo < 6) { hi += 3; lo -= 3; }
-  const n = idx.length, x = j => L + j * (W - L - R) / Math.max(1, n - 1), y = v => T + (hi - v) / (hi - lo) * (Ht - T - B);
-  Object.assign(chart, {t, f, pp, n, x, y, L, R, W});
-  const line = a => a.map((v,j) => `${j ? 'L' : 'M'}${x(j).toFixed(1)} ${y(v).toFixed(1)}`).join('');
+  const ch = chart, W = s.clientWidth, Ht = s.clientHeight, L = 34, R = 10, T = 36, B = 24, n = ch.n;
+  let lo, hi;
+  if (ch.range) [lo, hi] = ch.range;
+  else if (ch.lines.length) { const all = ch.lines.flatMap(l => l.arr); lo = Math.floor(Math.min(...all)); hi = Math.ceil(Math.max(...all)); if (hi - lo < 6) { hi += 3; lo -= 3; } }
+  else { lo = 0; hi = Math.max(ch.bars.max, ...ch.bars.arr); }
+  const x = j => L + j * (W - L - R) / Math.max(1, n - 1), y = v => T + (hi - v) / Math.max(1e-6, hi - lo) * (Ht - T - B);
+  Object.assign(ch, {x, y, L, R, W});
   const bw = Math.max(2, (W - L - R) / n - 2);
-  let g = pp.map((p,j) => p > 0 ? `<rect x="${(x(j) - bw/2).toFixed(1)}" y="${(Ht - B - p/100*(Ht - T - B)*.45).toFixed(1)}" width="${bw.toFixed(1)}" height="${(p/100*(Ht - T - B)*.45).toFixed(1)}" rx="1.5" fill="#8fd3ff" opacity=".45"/>` : '').join('');
+  let g = '';
+  if (ch.bars) { const full = !ch.lines.length, bh = (Ht - T - B) * (full ? 1 : .45), mx = full ? hi : Math.max(ch.bars.max, ...ch.bars.arr);
+    g += ch.bars.arr.map((p,j) => p > 0 ? `<rect x="${(x(j) - bw/2).toFixed(1)}" y="${(Ht - B - p/mx*bh).toFixed(1)}" width="${bw.toFixed(1)}" height="${(p/mx*bh).toFixed(1)}" rx="1.5" fill="${ch.bars.color}" opacity="${ch.bars.op ?? .45}"/>` : '').join(''); }
   g += `<path d="M${L} ${Ht - B}H${W - R}" stroke="rgba(255,255,255,.2)"/>`;
-  g += `<text x="${L - 6}" y="${y(hi) + 4}" text-anchor="end">${hi}°</text><text x="${L - 6}" y="${y(lo) + 4}" text-anchor="end">${lo}°</text>`;
+  const u = ch.unit ?? '';
+  g += `<text x="${L - 6}" y="${y(hi) + 4}" text-anchor="end">${r(hi)}${u}</text><text x="${L - 6}" y="${y(lo) + 4}" text-anchor="end">${r(lo)}${u}</text>`;
   const step = W < 420 ? 6 : 3;
-  idx.forEach((k,j) => { if (j % step === 0) g += `<text x="${x(j).toFixed(1)}" y="${Ht - 6}" text-anchor="middle">${hh(H.time[k]).replace(' AM','a').replace(' PM','p')}</text>`; });
-  g += `<path d="${line(f)}" stroke="#fff" stroke-width="1.8" stroke-dasharray="4 3" fill="none" opacity=".85"/>`;
-  g += `<path d="${line(t)}" stroke="#ffb347" stroke-width="2.6" fill="none" stroke-linejoin="round"/>`;
+  for (let j = 0; j < n; j++) if (j % step === 0) g += `<text x="${x(j).toFixed(1)}" y="${Ht - 6}" text-anchor="middle">${ch.tick(j)}</text>`;
+  for (const l of ch.lines.slice().reverse()) g += `<path d="${l.arr.map((v,j) => `${j ? 'L' : 'M'}${x(j).toFixed(1)} ${y(v).toFixed(1)}`).join('')}" stroke="${l.color}" stroke-width="${l.w ?? 2.4}" ${l.dash ? `stroke-dasharray="${l.dash}"` : ''} fill="none" stroke-linejoin="round" opacity="${l.op ?? 1}"/>`;
   s.innerHTML = g;
 }
-// the slider: shows while a finger is down, then glides back to the current time of day and fades
+// the slider: shows while a finger is down, then glides back to now and fades
 function bindScrub(){
-  const wrap = $('#dwrap'), sc = $('#scrub'); if (!wrap) return;
-  const tip = sc.querySelector('.tip'), sl = sc.querySelector('.sl'), dt = sc.querySelector('.dt'), df = sc.querySelector('.df');
+  const wrap = $('#dwrap'), sc = $('#scrub'); if (!wrap || !chart) return;
+  const ch = chart, tip = sc.querySelector('.tip'), sl = sc.querySelector('.sl');
+  const dots = ch.lines.map(l => { const e = document.createElement('i'); e.className = 'dot'; e.style.background = l.dotColor || l.color; sc.insertBefore(e, tip); return e; });
   let pos = 0, anim = 0, lastHour = -1;
-  const nowJ = () => clamp(mins(data.current.time) / 60, 0, chart.n - 1);
-  const at = (arr, j) => { const a = Math.floor(j), b = Math.min(arr.length - 1, a + 1), q = j - a; return arr[a] + (arr[b] - arr[a]) * q; };
   function show(j){
-    pos = j; const X = chart.x(j), tv = at(chart.t, j), fv = at(chart.f, j), pv = at(chart.pp, j);
-    sl.style.left = X + 'px'; dt.style.left = X + 'px'; dt.style.top = chart.y(tv) + 'px'; df.style.left = X + 'px'; df.style.top = chart.y(fv) + 'px';
-    tip.innerHTML = `${clock(Math.round(j * 12) * 5)} &nbsp;${r(tv)}° <span>· feels ${r(fv)}°${pv >= 5 ? ' · rain ' + r(pv) + '%' : ''}</span>`;
-    const half = tip.offsetWidth / 2; tip.style.left = clamp(X, half, chart.W - half) + 'px';
+    pos = j; const X = ch.x(j);
+    sl.style.left = X + 'px';
+    ch.lines.forEach((l, i) => { dots[i].style.left = X + 'px'; dots[i].style.top = ch.y(at(l.arr, j)) + 'px'; });
+    tip.innerHTML = ch.tip(j);
+    const half = tip.offsetWidth / 2; tip.style.left = clamp(X, half, ch.W - half) + 'px';
     const hr = Math.round(j); if (hr !== lastHour) { if (lastHour >= 0 && navigator.vibrate) try { navigator.vibrate(4); } catch {} lastHour = hr; }
   }
-  const jFrom = e => { const b = wrap.getBoundingClientRect(); return clamp((e.clientX - b.left - chart.L) / (chart.W - chart.L - chart.R) * (chart.n - 1), 0, chart.n - 1); };
+  const jFrom = e => { const b = wrap.getBoundingClientRect(); return clamp((e.clientX - b.left - ch.L) / (ch.W - ch.L - ch.R) * (ch.n - 1), 0, ch.n - 1); };
   wrap.onpointerdown = e => { cancelAnimationFrame(anim); try { wrap.setPointerCapture(e.pointerId); } catch {} lastHour = -1; sc.classList.add('on'); show(jFrom(e)); };
   wrap.onpointermove = e => { if (sc.classList.contains('on') && (e.buttons || e.pointerType === 'touch')) show(jFrom(e)); };
   const release = () => { if (!sc.classList.contains('on')) return;
-    const from = pos, to = nowJ(), t0 = performance.now(), dur = reduced ? 0 : 380;
+    const from = pos, to = clamp(ch.restJ, 0, ch.n - 1), t0 = performance.now(), dur = reduced ? 0 : 380;
     const step = now => { const q = dur ? clamp((now - t0) / dur, 0, 1) : 1, e2 = 1 - (1 - q) ** 3; show(from + (to - from) * e2);
       if (q < 1) anim = requestAnimationFrame(step); else setTimeout(() => sc.classList.remove('on'), 450); };
     anim = requestAnimationFrame(step); };
   wrap.onpointerup = release; wrap.onpointercancel = release; wrap.onlostpointercapture = release;
 }
-const dayRO = new ResizeObserver(() => { if ($('#daySheet').classList.contains('open') && chart) drawDay(); });
+function openPanel(title, html, ch){
+  $('#dayTitle').textContent = title; $('#dayBody').innerHTML = html;
+  $('#daySheet').classList.add('open'); $('#daySheet .panel').scrollTop = 0;
+  chart = ch || null;
+  if (chart) requestAnimationFrame(() => { drawChart(); bindScrub(); });
+}
+const dayRO = new ResizeObserver(() => { if ($('#daySheet').classList.contains('open') && chart) drawChart(); });
 dayRO.observe($('#daySheet .panel'));
+
+/* ---------- one day, hour by hour ---------- */
+function openDay(i){
+  const d = data; if (!d) return;
+  const dl = d.daily, H = d.hourly, date = dl.time[i];
+  const idx = H.time.map((t,k) => t.startsWith(date) ? k : -1).filter(k => k >= 0);
+  const dec = unit === 'F' ? 2 : 1, nowKey = d.current.time.slice(0,13);
+  const shortDate = longDate(date).split(', ').slice(1).join(', ');
+  const t = idx.map(k => H.temperature_2m[k]), f = idx.map(k => H.apparent_temperature[k]), pp = idx.map(k => H.precipitation_probability[k]);
+  const rows = idx.map(k => { const tm = H.time[k], p = H.precipitation_probability[k], amt = H.precipitation[k];
+    const cls = tm.slice(0,13) === nowKey ? ' nowrow' : (i === 0 && tm.slice(0,13) < nowKey ? ' past' : '');
+    return `<div class="hrow${cls}"><span>${tm.slice(0,13) === nowKey ? 'Now' : hh(tm)}</span>${icon(H.weather_code[k], H.is_day[k])}<b style="font-weight:500">${r(H.temperature_2m[k])}°</b><span class="fl">${r(H.apparent_temperature[k])}°</span><span class="rn">${p}%${amt > 0 ? ' · ' + amt.toFixed(dec) + ' ' + pu() : ''}</span></div>`; }).join('');
+  openPanel(i === 0 ? 'Today, ' + shortDate : i === 1 ? 'Tomorrow, ' + shortDate : longDate(date), `
+    <div class="dsum">${icon(dl.weather_code[i])}<div><b>${esc(wmo(dl.weather_code[i])[0])}</b><span>High ${r(dl.temperature_2m_max[i])}° · Low ${r(dl.temperature_2m_min[i])}°</span></div></div>
+    <div class="facts">
+      <div class="fact"><small>Rain chance</small><b>${dl.precipitation_probability_max[i] ?? 0}%</b></div>
+      <div class="fact"><small>Rain total</small><b>${(dl.precipitation_sum[i] ?? 0).toFixed(dec)} ${pu()}</b></div>
+      <div class="fact"><small>Wind up to</small><b>${r(dl.wind_speed_10m_max[i])} ${sp()}</b></div>
+      <div class="fact"><small>UV index</small><b>${r(dl.uv_index_max[i] ?? 0)} · ${uvWord(dl.uv_index_max[i] ?? 0)}</b></div>
+      <div class="fact"><small>Sunrise</small><b>${hm(dl.sunrise[i])}</b></div>
+      <div class="fact"><small>Sunset</small><b>${hm(dl.sunset[i])}</b></div>
+    </div>
+    ${chartBlock(leg('var(--warm)', 'Temperature') + leg('repeating-linear-gradient(90deg,#fff 0 4px,transparent 4px 7px)', 'Feels like') + leg('var(--cold)', 'Rain chance', 'height:8px'))}
+    <div class="hrow head"><span>Time</span><span></span><span>Temp</span><span>Feels</span><span>Rain</span></div>
+    ${rows}`,
+    {n: idx.length, unit: '°', lines: [{arr: t, color: '#ffb347', w: 2.6}, {arr: f, color: '#ffffff', w: 1.8, dash: '4 3', op: .85, dotColor: '#0b1430'}],
+     bars: {arr: pp, max: 100, color: '#8fd3ff'}, tick: j => hh(H.time[idx[j]]).replace(' AM','a').replace(' PM','p'),
+     tip: j => `${clock(j * 60)} &nbsp;${r(at(t, j))}° <span>· feels ${r(at(f, j))}°${at(pp, j) >= 5 ? ' · rain ' + r(at(pp, j)) + '%' : ''}</span>`,
+     restJ: mins(d.current.time) / 60});
+  if (i === 0) requestAnimationFrame(() => { const nr = $('#dayBody .nowrow'); if (nr) $('#daySheet .panel').scrollTop = Math.max(0, nr.offsetTop - 360); });
+}
+
+/* ---------- more about each tile ---------- */
+const BEAUFORT = [[1,'Calm','Smoke rises straight up.'],[4,'Light air','Smoke drifts; flags hang still.'],[8,'Light breeze','You feel it on your face; leaves rustle.'],
+  [13,'Gentle breeze','Leaves and small twigs keep moving; light flags stretch out.'],[19,'Moderate breeze','Dust and loose paper lift; small branches move.'],
+  [25,'Fresh breeze','Small trees sway; whitecaps on lakes.'],[32,'Strong breeze','Big branches move; umbrellas are hard to use. Stake out tent guylines.'],
+  [39,'Near gale','Whole trees sway; walking into it takes effort.'],[47,'Gale','Twigs snap off; hard to walk. Not a night to pitch a tent.'],
+  [55,'Strong gale','Branches break; some damage to roofs.'],[999,'Storm-force wind','Trees can come down. Stay sheltered.']];
+const beaufort = mph => BEAUFORT.find(([m]) => mph < m);
+function next24(d){ const idx = []; for (let k = d._h; k < Math.min(d.hourly.time.length, d._h + 25); k++) idx.push(k); return idx; }
+function openInfo(key){
+  const d = data; if (!d) return;
+  const c = d.current, H = d.hourly, dl = d.daily, dec = unit === 'F' ? 2 : 1;
+  const idx = next24(d), m0 = mins(H.time[idx[0]]), restJ = (mins(c.time) - m0) / 60;
+  const tick = j => hh(H.time[idx[j]]).replace(' AM','a').replace(' PM','p'), tm = j => clock(m0 + j * 60);
+  const pick = name => idx.map(k => H[name]?.[k] ?? 0);
+  if (key === 'wind') {
+    const ws = pick('wind_speed_10m'), gs = pick('wind_gusts_10m'), dir = pick('wind_direction_10m');
+    const [, name, desc] = beaufort(toMph(c.wind_speed_10m));
+    openPanel('Wind', `<div class="big">${r(c.wind_speed_10m)} <small style="font-size:20px">${sp()}</small></div>
+      <p class="lede">${esc(name)} from the ${compass(c.wind_direction_10m)} (${r(c.wind_direction_10m)}°), gusting to ${r(c.wind_gusts_10m)} ${sp()}</p>
+      <div class="tip2">${esc(desc)}</div>
+      <div class="facts"><div class="fact"><small>Strongest today</small><b>${r(dl.wind_speed_10m_max[0])} ${sp()}</b></div><div class="fact"><small>Top gust today</small><b>${r(dl.wind_gusts_10m_max?.[0] ?? c.wind_gusts_10m)} ${sp()}</b></div><div class="fact"><small>Mostly from</small><b>${compass(dl.wind_direction_10m_dominant?.[0] ?? c.wind_direction_10m)}</b></div></div>
+      ${chartBlock(leg('#8fd3ff', 'Wind') + leg('repeating-linear-gradient(90deg,#fff 0 4px,transparent 4px 7px)', 'Gusts'))}`,
+      {n: idx.length, unit: '', range: [0, Math.max(10, Math.ceil(Math.max(...gs, ...ws) / 5) * 5)], lines: [{arr: ws, color: '#8fd3ff', w: 2.6}, {arr: gs, color: '#ffffff', w: 1.6, dash: '4 3', op: .8, dotColor: '#0b1430'}],
+       tick, restJ, tip: j => `${tm(j)} &nbsp;${r(at(ws, j))} ${sp()} <span>· gusts ${r(at(gs, j))} · from ${compass(dir[Math.round(j)])}</span>`});
+  }
+  if (key === 'humidity') {
+    const rh = pick('relative_humidity_2m'), dp = pick('dew_point_2m'), dpF = toF(H.dew_point_2m[d._h]);
+    const comfort = dpF < 50 ? 'Dry and comfortable' : dpF < 60 ? 'Comfortable' : dpF < 65 ? 'A little sticky' : dpF < 70 ? 'Muggy' : 'Oppressive';
+    const today = H.time.map((t,k) => t.startsWith(dl.time[0]) ? H.relative_humidity_2m[k] : null).filter(v => v != null);
+    openPanel('Humidity', `<div class="big">${r(c.relative_humidity_2m)}%</div>
+      <p class="lede">Dew point ${r(H.dew_point_2m[d._h])}° · ${comfort}</p>
+      <div class="tip2">The dew point is the better guide to how sticky it feels: under 55°F feels fresh, 60°F gets sticky, and over 65°F feels muggy.</div>
+      <div class="facts"><div class="fact"><small>Today's low</small><b>${r(Math.min(...today))}%</b></div><div class="fact"><small>Today's high</small><b>${r(Math.max(...today))}%</b></div><div class="fact"><small>Feels like</small><b>${r(c.apparent_temperature)}°</b></div></div>
+      ${chartBlock(leg('#8fd3ff', 'Humidity'))}`,
+      {n: idx.length, unit: '%', range: [0, 100], lines: [{arr: rh, color: '#8fd3ff', w: 2.6}], tick, restJ,
+       tip: j => `${tm(j)} &nbsp;${r(at(rh, j))}% <span>· dew point ${r(at(dp, j))}°</span>`});
+  }
+  if (key === 'uv') {
+    const tidx = H.time.map((t,k) => t.startsWith(dl.time[0]) ? k : -1).filter(k => k >= 0), uv = tidx.map(k => H.uv_index?.[k] ?? 0);
+    const peak = Math.max(...uv), pk = uv.indexOf(peak), hi3 = uv.map((v,j) => v >= 3 ? j : -1).filter(j => j >= 0);
+    const advice = peak < 3 ? 'Low all day. No special protection needed.' : peak < 6 ? 'Wear sunglasses and sunscreen if you are out for long around midday.' : peak < 8 ? 'Cover up, wear a hat and sunscreen, and look for shade around midday.' : 'Strong sun. Avoid long midday exposure, and reapply sunscreen every 2 hours.';
+    openPanel('UV index', `<div class="big">${r(H.uv_index?.[d._h] ?? 0)}</div>
+      <p class="lede">${uvWord(H.uv_index?.[d._h] ?? 0)} right now · peaks at ${r(peak)} around ${hh(H.time[tidx[pk]])}</p>
+      <div class="tip2">${hi3.length ? `Protection needed from about ${hh(H.time[tidx[hi3[0]]])} to ${hh(H.time[tidx[hi3[hi3.length-1]]])}. ` : ''}${advice}</div>
+      ${chartBlock(leg('#ffd60a', 'UV index', 'height:8px'))}`,
+      {n: tidx.length, unit: '', lines: [], bars: {arr: uv, max: 11, color: '#ffd60a', op: .7}, tick: j => hh(H.time[tidx[j]]).replace(' AM','a').replace(' PM','p'),
+       restJ: mins(c.time) / 60, tip: j => `${clock(j * 60)} &nbsp;UV ${at(uv, j).toFixed(1)} <span>· ${uvWord(at(uv, j))}</span>`});
+  }
+  if (key === 'aqi') {
+    const aq = d.aq || {}, ac = aq.current || {};
+    if (d.aqi == null) return openPanel('Air quality', '<p class="lede">Air quality data isn’t available for this place.</p>');
+    const at0 = aq.hourly ? aq.hourly.time.findIndex(t => t.slice(0,13) === c.time.slice(0,13)) : -1;
+    const aidx = at0 >= 0 ? aq.hourly.time.slice(at0, at0 + 25).map((_, k) => at0 + k) : [];
+    const av = aidx.map(k => aq.hourly.us_aqi[k] ?? 0);
+    const mean = d.aqi <= 50 ? 'Air is clean. A great day to be outside.' : d.aqi <= 100 ? 'Acceptable. Unusually sensitive people may want to take it easier outdoors.' : d.aqi <= 150 ? 'People with asthma, heart or lung conditions, kids and older adults should cut back on long or hard outdoor activity.' : 'Everyone should reduce long or hard outdoor activity; sensitive groups should stay in.';
+    const row = (n, v, u) => `<div class="trow"><span>${n}</span><span></span><span></span><span>${v == null ? '—' : r(v) + ' ' + u}</span></div>`;
+    openPanel('Air quality', `<div class="big">${r(d.aqi)}</div><p class="lede">${aqiWord(d.aqi)} (US AQI)</p><div class="tip2">${mean}</div>
+      ${av.length ? chartBlock(leg('#4cd964', 'AQI, next 24 hours')) : ''}
+      <h2>What's in the air</h2>
+      ${row('Fine particles (PM2.5)', ac.pm2_5, 'µg/m³')}${row('Coarse particles (PM10)', ac.pm10, 'µg/m³')}${row('Ozone', ac.ozone, 'µg/m³')}${row('Nitrogen dioxide', ac.nitrogen_dioxide, 'µg/m³')}`,
+      av.length ? {n: av.length, unit: '', range: [0, Math.max(100, Math.ceil(Math.max(...av) / 50) * 50)], lines: [{arr: av, color: '#4cd964', w: 2.6}], tick: j => hh(aq.hourly.time[aidx[j]]).replace(' AM','a').replace(' PM','p'),
+       restJ: (mins(c.time) - mins(aq.hourly.time[aidx[0]])) / 60, tip: j => `${clock(mins(aq.hourly.time[aidx[0]]) + j * 60)} &nbsp;AQI ${r(at(av, j))} <span>· ${aqiWord(at(av, j))}</span>`} : null);
+  }
+  if (key === 'sun') {
+    const sr = mins(dl.sunrise[0]), ss = mins(dl.sunset[0]), now = mins(c.time), dur = dl.daylight_duration?.[0] ?? (ss - sr) * 60;
+    const fmtDur = s => `${Math.floor(s / 3600)} h ${r((s % 3600) / 60)} min`;
+    const diff = dl.daylight_duration?.[1] != null ? r((dl.daylight_duration[1] - dur) / 60) : null;
+    const f = clamp((now - sr) / (ss - sr), 0, 1), up = now >= sr && now <= ss;
+    const ax = 30 + f * 280, ay = 112 - Math.sin(f * Math.PI) * 88;
+    const arc = `<svg class="arc" viewBox="0 0 340 140" aria-label="Sun position today"><path d="M30 112Q170 -64 310 112" stroke="rgba(255,255,255,.35)" stroke-width="2" stroke-dasharray="4 4" fill="none"/>
+      <path d="M10 112H330" stroke="rgba(255,255,255,.4)"/>${up ? `<circle cx="${ax.toFixed(1)}" cy="${ay.toFixed(1)}" r="16" fill="#ffd65a" opacity=".25"/><circle cx="${ax.toFixed(1)}" cy="${ay.toFixed(1)}" r="8" fill="#ffd65a"/>` : ''}
+      <text x="30" y="132" text-anchor="middle">${hm(dl.sunrise[0])}</text><text x="310" y="132" text-anchor="middle">${hm(dl.sunset[0])}</text></svg>`;
+    const rows = dl.time.map((t, i) => `<div class="trow"><span>${i ? dow(t) : 'Today'}</span><span>${hm(dl.sunrise[i])}</span><span>${hm(dl.sunset[i])}</span><span>${dl.daylight_duration ? fmtDur(dl.daylight_duration[i]) : ''}</span></div>`).join('');
+    openPanel('Sunrise and sunset', `${arc}
+      <div class="facts"><div class="fact"><small>Daylight</small><b>${fmtDur(dur)}</b></div><div class="fact"><small>First light</small><b>about ${clock(sr - 27)}</b></div><div class="fact"><small>Golden hour</small><b>${clock(ss - 60)}</b></div></div>
+      <div class="tip2">${up ? `${fmtDur((ss - now) * 60)} of daylight left today.` : now < sr ? `Sunrise in ${fmtDur((sr - now) * 60)}.` : 'The sun has set.'}${diff != null ? ` Tomorrow has ${Math.abs(diff)} min ${diff >= 0 ? 'more' : 'less'} daylight.` : ''}</div>
+      <div class="trow head"><span>Day</span><span>Sunrise</span><span>Sunset</span><span>Daylight</span></div>${rows}`);
+  }
+  if (key === 'precip') {
+    const amt = pick('precipitation'), pp = pick('precipitation_probability'), tot24 = amt.reduce((a, b) => a + b, 0);
+    const firstWet = idx.findIndex(k => H.precipitation_probability[k] >= 40);
+    const rows = dl.time.map((t, i) => `<div class="trow"><span>${i ? dow(t) : 'Today'}</span><span>${icon(dl.weather_code[i])}</span><span>${dl.precipitation_probability_max[i] ?? 0}%</span><span>${(dl.precipitation_sum[i] ?? 0).toFixed(dec)} ${pu()}</span></div>`).join('');
+    openPanel('Precipitation', `<div class="big">${(dl.precipitation_sum[0] ?? 0).toFixed(dec)} <small style="font-size:20px">${pu()}</small></div>
+      <p class="lede">Expected today · ${tot24.toFixed(dec)} ${pu()} in the next 24 hours</p>
+      ${firstWet >= 0 ? `<div class="tip2">Best chance of rain starts around ${hh(H.time[idx[firstWet]])}.</div>` : ''}
+      ${chartBlock(leg('#8fd3ff', 'Amount', 'height:8px') + leg('#ffffff', 'Chance'))}
+      <div class="trow head"><span>Day</span><span></span><span>Chance</span><span>Total</span></div>${rows}`,
+      {n: idx.length, unit: '%', range: [0, 100], lines: [{arr: pp, color: '#ffffff', w: 1.8, op: .9, dotColor: '#0b1430'}], bars: {arr: amt, max: unit === 'F' ? .1 : 2.5, color: '#8fd3ff', op: .7}, tick, restJ,
+       tip: j => `${tm(j)} &nbsp;${r(at(pp, j))}% <span>· ${at(amt, j).toFixed(dec)} ${pu()}</span>`});
+  }
+}
 
 /* ---------- loading ---------- */
 async function load(force){
   const p = places[cur]; if (!p) return render();
-  const key = `data4.${p.lat},${p.lon},${unit}`;
+  const key = `data5.${p.lat},${p.lon},${unit}`;
   const cached = store.get(key, null);
   if (cached && !force && Date.now() - cached._ms < 10*60*1000) { data = cached; return render(); }
   if (cached) { data = cached; render(); }
@@ -623,15 +861,15 @@ async function load(force){
   const u = unit === 'F' ? '&temperature_unit=fahrenheit&wind_speed_unit=mph&precipitation_unit=inch' : '&wind_speed_unit=kmh';
   const url = `https://api.open-meteo.com/v1/forecast?latitude=${p.lat}&longitude=${p.lon}${u}&timezone=auto&forecast_days=10`
     + '&current=temperature_2m,relative_humidity_2m,apparent_temperature,is_day,precipitation,weather_code,cloud_cover,wind_speed_10m,wind_direction_10m,wind_gusts_10m,pressure_msl'
-    + '&hourly=temperature_2m,apparent_temperature,precipitation_probability,precipitation,weather_code,is_day,dew_point_2m'
-    + '&daily=weather_code,temperature_2m_max,temperature_2m_min,sunrise,sunset,uv_index_max,precipitation_probability_max,precipitation_sum,wind_speed_10m_max'
+    + '&hourly=temperature_2m,apparent_temperature,precipitation_probability,precipitation,weather_code,is_day,dew_point_2m,relative_humidity_2m,wind_speed_10m,wind_gusts_10m,wind_direction_10m,uv_index'
+    + '&daily=weather_code,temperature_2m_max,temperature_2m_min,sunrise,sunset,uv_index_max,precipitation_probability_max,precipitation_sum,wind_speed_10m_max,wind_gusts_10m_max,wind_direction_10m_dominant,daylight_duration'
     + '&minutely_15=precipitation&forecast_minutely_15=12';
   try {
     const [w, a] = await Promise.all([
       fetch(url).then(x => { if (!x.ok) throw new Error(x.status); return x.json(); }),
-      fetch(`https://air-quality-api.open-meteo.com/v1/air-quality?latitude=${p.lat}&longitude=${p.lon}&current=us_aqi`).then(x => x.json()).catch(() => null)
+      fetch(`https://air-quality-api.open-meteo.com/v1/air-quality?latitude=${p.lat}&longitude=${p.lon}&current=us_aqi,pm2_5,pm10,ozone,nitrogen_dioxide&hourly=us_aqi&timezone=auto&forecast_days=2`).then(x => x.json()).catch(() => null)
     ]);
-    w.aqi = a?.current?.us_aqi ?? null;
+    w.aqi = a?.current?.us_aqi ?? null; w.aq = a;
     const t = new Date(); w._ms = t.getTime();
     w._at = t.toLocaleTimeString([], {hour:'numeric', minute:'2-digit'});
     data = w; store.set(key, w);
@@ -685,7 +923,7 @@ $('#closeSheet').onclick = closeSheet;
 $('#closeDay').onclick = closeDay;
 $('#sheet').onclick = e => { if (e.target.id === 'sheet') closeSheet(); };
 $('#daySheet').onclick = e => { if (e.target.id === 'daySheet') closeDay(); };
-$('#app').onclick = e => { const b = e.target.closest('[data-day]'); if (b && data) openDay(+b.dataset.day); };
+$('#app').onclick = e => { if (!data) return; const b = e.target.closest('[data-day]'); if (b) return openDay(+b.dataset.day); const t = e.target.closest('[data-info]'); if (t) openInfo(t.dataset.info); };
 document.addEventListener('keydown', e => { if (e.key === 'Escape') { closeSheet(); closeDay(); } });
 $('#q').oninput = e => { clearTimeout(timer); timer = setTimeout(() => search(e.target.value), 280); };
 $('#gpsBtn').onclick = gps;
@@ -699,10 +937,11 @@ $('#unitBtn').onclick = () => { unit = unit === 'F' ? 'C' : 'F'; store.set('unit
 $('#refreshBtn').onclick = () => load(true);
 document.addEventListener('visibilitychange', () => { if (!document.hidden && data && Date.now() - data._ms > 10*60*1000) load(true); });
 
-// test hook for checking the scene: __wxDemo(weatherCode, feelsLike, 'HH:MM', windSpeed, cloudCover, gusts)
+// test hooks for checking the scene: __wxDemo(weatherCode, feelsLike, 'HH:MM', windSpeed, cloudCover, gusts)
 window.__wxDemo = (code, fl, time, ws, cloud, gust) => { if (!data) return; const c = data.current; c.weather_code = code; c.apparent_temperature = fl;
   c.wind_speed_10m = ws ?? c.wind_speed_10m; c.wind_gusts_10m = gust ?? (ws ?? c.wind_speed_10m) * 1.4; c.cloud_cover = cloud; c.precipitation = 0; c.time = c.time.slice(0,11) + time; render(); };
-window.__wxFx = () => fx && {drops: fx.drops.length, flakes: fx.flakes.length, clouds: fx.clouds.length, streaks: fx.streaks.length, leaves: fx.leaves.length, splashes: fx.splash.length, wind: r(fx.w.wind), rain: fx.w.rain, running: fx.on};
+window.__wxFx = () => fx && {drops: fx.drops.length, flakes: fx.flakes.length, clouds: fx.clouds.length, streaks: fx.streaks.length, leaves: fx.leaves.length, smoke: fx.smoke.length, birds: fx.birds.length, flies: fx.flies.length, wind: r(fx.w.wind), rain: fx.w.rain, running: fx.on};
+window.__wxInfo = k => openInfo(k);
 
 if (!places.length) { render(); openSheet(); } else load();
 if ('serviceWorker' in navigator && location.protocol !== 'file:') navigator.serviceWorker.register('sw.js').catch(() => {});
