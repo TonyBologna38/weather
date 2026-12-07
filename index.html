@@ -43,21 +43,6 @@ button{background:none;border:0;cursor:pointer;padding:0}
 .cond{font-size:22px;font-weight:500;margin-top:6px}
 .sub{color:rgba(255,255,255,.92)}
 /* scene preview: try any weather, time, wind and temperature in the camp scene */
-.pvbtn{position:absolute;right:max(14px,var(--sa-right,env(safe-area-inset-right)));bottom:22%;z-index:1;padding:8px 14px;border-radius:999px;background:rgba(0,0,0,.32);font-size:14px;font-weight:500;backdrop-filter:blur(6px);-webkit-backdrop-filter:blur(6px)}
-.pv{position:fixed;left:0;right:0;bottom:0;z-index:20;margin:0 auto;max-width:560px;padding:12px 16px calc(14px + var(--sa-bottom,env(safe-area-inset-bottom)));background:rgba(8,12,22,.9);backdrop-filter:blur(12px);-webkit-backdrop-filter:blur(12px);border-radius:20px 20px 0 0;box-shadow:0 -8px 30px rgba(0,0,0,.35)}
-.pv[hidden]{display:none}
-.pvh{display:flex;align-items:center;justify-content:space-between;margin-bottom:8px}
-.pvh button{padding:6px 14px;border-radius:999px;background:#fff;color:#111;font-weight:500;font-size:14px}
-.chips{display:flex;gap:6px;margin:0 -16px 6px;padding:0 16px;overflow-x:auto;scrollbar-width:none}
-.chips::-webkit-scrollbar{display:none}
-.chips button{flex:none;padding:6px 12px;border-radius:999px;background:rgba(255,255,255,.13);font-size:14px;white-space:nowrap}
-.chips button.on{background:#fff;color:#111}
-.pv label{display:grid;grid-template-columns:5.6em minmax(0,1fr) 5.2em;align-items:center;gap:8px;font-size:14px;color:var(--soft);min-height:36px}
-.pv label b{font-weight:500;color:#fff;text-align:right}
-.pv input[type=range]{width:100%;accent-color:#fff}
-.pvsel{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-top:6px}
-.pvsel select{font:inherit;font-size:14px;color:#fff;background:rgba(255,255,255,.13);border:0;border-radius:999px;padding:7px 12px;min-width:0}
-.pvsel option{color:#111}
 .note{background:var(--panel);border-radius:16px;padding:12px 14px;margin-top:12px;display:flex;gap:10px;align-items:center}
 .note .ic{width:28px;height:28px;flex:none}
 h2{font-size:14px;font-weight:500;color:var(--soft);margin:0 0 8px}
@@ -93,9 +78,15 @@ h2{font-size:14px;font-weight:500;color:var(--soft);margin:0 0 8px}
 .foot a{color:inherit}
 .msg{text-align:center;padding:60px 20px;color:var(--soft)}
 .msg button{margin-top:14px;background:#fff;color:#183667;padding:12px 20px;border-radius:999px;font-weight:500}
-.sheet{position:fixed;inset:0;z-index:9;background:rgba(5,10,25,.6);display:none;align-items:flex-end;justify-content:center}
-.sheet.open{display:flex}
-.panel{background:color-mix(in srgb,var(--bg) 70%,#050a18);width:min(720px,100%);max-height:90%;overflow:auto;border-radius:22px 22px 0 0;padding:14px max(16px,var(--sa-left,env(safe-area-inset-left))) calc(20px + var(--sa-bottom,env(safe-area-inset-bottom)));overscroll-behavior:contain}
+/* sheets slide up over a fading backdrop, and slide away again (quicker going out than coming in) */
+.sheet{position:fixed;inset:0;z-index:9;background:rgba(5,10,25,0);display:flex;align-items:flex-end;justify-content:center;visibility:hidden;pointer-events:none;transition:background .22s ease,visibility 0s linear .24s}
+.sheet.open{visibility:visible;pointer-events:auto;background:rgba(5,10,25,.6);transition:background .3s ease}
+.panel{background:color-mix(in srgb,var(--bg) 70%,#050a18);width:min(720px,100%);max-height:90%;overflow:auto;border-radius:22px 22px 0 0;padding:14px max(16px,var(--sa-left,env(safe-area-inset-left))) calc(20px + var(--sa-bottom,env(safe-area-inset-bottom)));overscroll-behavior:contain;
+  position:relative;transform:translateY(calc(100% + 24px));transition:transform .24s cubic-bezier(.4,0,.9,.6);will-change:transform;box-shadow:0 -10px 34px rgba(0,0,0,.3)}
+.sheet.open .panel{transform:none;transition:transform .34s cubic-bezier(.16,1,.3,1)}
+.panel::before{content:'';display:block;width:38px;height:4px;border-radius:2px;background:rgba(255,255,255,.28);margin:-6px auto 8px}
+.sheet.drag,.sheet.drag .panel{transition:none}
+@media (prefers-reduced-motion:reduce){.sheet,.sheet.open,.panel,.sheet.open .panel{transition:none}}
 .panel h3{margin:2px 0 10px;font-size:20px;font-weight:500;display:flex;justify-content:space-between;align-items:center;gap:8px}
 .search{width:100%;font-size:16px;padding:12px 14px;border-radius:12px;border:1px solid rgba(255,255,255,.3);background:rgba(255,255,255,.08)}
 .search::placeholder{color:rgba(255,255,255,.6)}
@@ -293,7 +284,8 @@ const easterMd = y => { const a = y % 19, b = Math.floor(y / 100), c = y % 100, 
 // days the flag goes up: Veterans Day, the Fourth, Memorial Day, Flag Day and Armed Forces Day; Patriot Day and Pearl Harbor Day are days of remembrance
 const flagDay = (y, md) => md === 1111 ? 'veterans' : md === 704 ? 'july4' : md === 500 + lastDow(y, 5, 1) ? 'memorial'
   : md === 614 || md === 500 + nthDow(y, 5, 6, 3) ? 'flagday' : md === 911 || md === 1207 ? 'remember' : '';
-const specialDay = (y, md) => md >= 1024 && md <= 1031 ? 'halloween' : md >= 1201 && md <= 1226 ? 'christmas' : md === 1231 || md === 101 ? 'newyear'
+// each holiday is on its own day only, so no two ever overlap
+const specialDay = (y, md) => md === 1031 ? 'halloween' : md === 1225 ? 'christmas' : md === 101 ? 'newyear'
   : md === 214 ? 'valentine' : md === 317 ? 'stpat' : md === 202 ? 'groundhog' : md === easterMd(y) ? 'easter' : md === 1100 + nthDow(y, 11, 4, 4) ? 'thanksgiving' : flagDay(y, md);
 const mkRnd = s => () => (s = s * 16807 % 2147483647) / 2147483647;   // a small repeatable random source, so the scene is laid out the same every time
 
@@ -318,10 +310,10 @@ function conditions(d){
   const picked = !!(demo && demo.occ && demo.occ !== 'auto');
   if (picked) occ = demo.occ === 'none' ? '' : demo.occ;
   // the flag: full staff on the military and patriotic days, half-staff on days of remembrance and until noon on Memorial Day
-  const fday = picked ? occ : flagDay(yr, md);
+  const fday = occ;
   const flag = fday === 'memorial' ? (n < 720 ? 'half' : 'full') : fday === 'remember' ? 'half' : fday === 'veterans' || fday === 'july4' || fday === 'flagday' ? 'full' : '';
-  // night visitors: a witch through Halloween week, Santa's sleigh on Christmas Eve night
-  const flyer = occ === 'halloween' ? 'witch' : occ === 'christmas' && (picked || md === 1224 || (md === 1225 && n < 720)) ? 'sleigh' : '';
+  // a far-off sleigh crossing the sky in the small hours of Christmas morning
+  const flyer = occ === 'christmas' && (picked || n < 360) ? 'sleigh' : '';
   const sky = {season, occ, flag, flyer, md, sunE,sunAz: clamp((n - sr) / dayLen, 0, 1), am: n < (sr + ss) / 2, mp, mIll: (1 - Math.cos(2 * Math.PI * mp)) / 2,
     moonE: mt <= dayLen ? Math.sin(Math.PI * mt / dayLen) : -1, moonAz: clamp(mt / dayLen, 0, 1)};
   // everything the scene works out from the raw numbers: how cold it should look, snow lying, frost, ice, wet ground and the rest
@@ -411,8 +403,6 @@ function outfit(w){
   if (wet && !deep) { o.top = '#4f6470'; o.len = 210; o.pants = '#3e4248'; o.puffy = icy; }   // a rain shell, over the puffy when it is cold
   if (deep) { o.top = tier === 'arctic' ? '#7a3328' : '#2f5672'; o.len = 222; o.pants = '#2e3236'; }
   // holiday hats, when no hood is in the way
-  if (!o.hood && !o.parka) { const hat = {christmas: 'santa', halloween: 'witch', newyear: 'party', stpat: 'lep', easter: 'ears'}[w.occ];
-    if (hat) { o.hat = hat; o.beanie = o.cap = o.sunhat = false; } }
   return o;
 }
 
@@ -792,12 +782,10 @@ function scene(d){
         // icicles under the boughs after freezing rain, or when snow has been thawing and refreezing
         + (icl ? [-.38, -.22, -.06, .12, .28, .4].map((q, j) => `<path d="M${(tx + wd*q - .6*k).toFixed(1)} ${base.toFixed(1)}h${(1.2*k).toFixed(1)}l${(-.6*k).toFixed(1)} ${((2.4 + (j % 3) * 1.4)*k).toFixed(1)}z" fill="#eaf4fb" opacity=".85"/>`).join('') : '')).join('') + deco + `</g>`, tx, tb - 60*k, k); };
   let lights = '';
-  if (w.occ === 'christmas') { const LC = ['#ff4a4a', '#ffd34a', '#4aff7a', '#5aa8ff', '#ffffff'], top = 154, bot = gy(186) - 14;
-    for (let i = 0; i < 24; i++) { const t = i / 23, y = top + t*(bot - top), hw = 3 + t*19, x = 186 + hw * Math.sin(i * 1.95) * .85, c = LC[i % 5];
-      if (dark > .3) lights += `<circle cx="${x.toFixed(1)}" cy="${y.toFixed(1)}" r="2.6" fill="${c}" opacity="${(.3*dark).toFixed(2)}"/>`;
-      lights += `<circle class="tw" style="animation-delay:-${(rnd()*2).toFixed(2)}s;animation-duration:${(1 + rnd()*1.4).toFixed(1)}s" cx="${x.toFixed(1)}" cy="${y.toFixed(1)}" r="1.1" fill="${c}"/>`; }
-    lights += `<path d="M186 143.4l1.5 3.4 3.7 .3 -2.8 2.4 .9 3.6 -3.3 -2 -3.3 2 .9 -3.6 -2.8 -2.4 3.7 -.3z" fill="#ffd65a"/>`
-      + (dark > .3 ? `<circle cx="186" cy="148" r="6" fill="#ffd65a" opacity="${(.25*dark).toFixed(2)}"/>` : ''); }
+  if (w.occ === 'christmas') { const LC = ['#ffd27a', '#ff9a6a', '#fff0c8', '#ffd27a', '#ffb8a0'], top = 154, bot = gy(186) - 14;
+    // a short string of warm lights, only lit once it gets dark
+    if (dark > .3) for (let i = 0; i < 9; i++) { const t = (i + 1) / 10, y = top + t*(bot - top), hw = 3 + t*19, x = 186 + hw * Math.sin(i * 2.4) * .8, c = LC[i % 5];
+      lights += `<circle class="tw" style="animation-delay:-${(rnd()*2).toFixed(2)}s;animation-duration:${(1.6 + rnd()*1.6).toFixed(1)}s" cx="${x.toFixed(1)}" cy="${y.toFixed(1)}" r=".8" fill="${c}" opacity="${(.7*dark).toFixed(2)}"/>`; } }
   f += pine(70, .85) + pine(108, .6);
   f += pine(186, 1, 1, lights);
   // a flag on a pole at the edge of camp for Veterans Day and the Fourth of July; it streams out in wind and hangs when calm
@@ -864,38 +852,14 @@ function scene(d){
   // her pack stands by the tent now, the trekking poles leaned on it
   { const px = 191, py = gy(px) + 2.5;
     f += shadow(px + 2, py, 10) + `<g transform="translate(${px} ${py.toFixed(1)}) scale(${FK}) translate(-345 -253)">${rim(packSvg(o, w, L), px, py - 18, 1.1)}</g>`; }
-  // Halloween: a carved pumpkin by the door that glows once it gets dark. Christmas: presents by the door.
+  // Halloween: a carved pumpkin by the door that glows once it gets dark.
   { const x = 256, y = tb + 1;
     if (w.occ === 'halloween') { const pk = mix(deep, '#e8761c', .62 - .3*dark), glow = sstep(.2, .6, dark);
       f += shadow(x, y, 8) + `<g transform="translate(${x} ${y}) scale(1.45) translate(${-x} ${-y})"><ellipse cx="${x}" cy="${y-4.6}" rx="6.4" ry="4.8" fill="${pk}"/><path d="M${x-2.2} ${y-9}q-1 4.4 0 9M${x+2.2} ${y-9}q1 4.4 0 9" stroke="#000" stroke-width=".5" opacity=".25" fill="none"/>`
         + `<path d="M${x} ${y-9.2}q.4 -2 1.8 -2.6" stroke="${L('#5a6a2a')}" stroke-width="1.2" stroke-linecap="round" fill="none"/>`
         + `<path d="M${x-3.6} ${y-6}l1.2 -2 1.2 2zM${x+1.2} ${y-6}l1.2 -2 1.2 2zM${x-3.4} ${y-3.4}l1 .8 1 -.8 1 .8 1 -.8 1 .8 1 -.8 .6 .8q-3.4 2 -6.6 0z" fill="${glow ? mix('#3a1a08', '#ffd27a', glow) : '#2a160a'}"/>`
         + (glow ? `<circle cx="${x}" cy="${y-5}" r="13" fill="url(#lg)" class="glowf" style="--g1:${(.35*glow).toFixed(2)};--g2:${(.55*glow).toFixed(2)}"/>` : '') + `</g>`; }
-    if (w.occ === 'christmas') { const gk = .62 - .25*dark;
-      f += shadow(x, y, 8) + `<rect x="${x-6}" y="${y-7}" width="8" height="7" fill="${mix(deep, '#c0392b', gk)}"/><path d="M${x-2} ${y-7}v7M${x-6} ${y-3.6}h8" stroke="${mix(deep, '#f2c94c', gk)}" stroke-width="1"/>`
-        + `<rect x="${x+2.6}" y="${y-5}" width="5.4" height="5" fill="${mix(deep, '#2e8b57', gk)}"/><path d="M${x+5.3} ${y-5}v5" stroke="${mix(deep, '#f4f1ea', gk)}" stroke-width=".9"/>`
-        + `<path d="M${x-2} ${y-7}q-2.4 -2.6 -3 -.2M${x-2} ${y-7}q2.4 -2.6 3 -.2" stroke="${mix(deep, '#f2c94c', gk)}" stroke-width=".8" fill="none"/>`
-        + (capOp ? `<path d="M${x-6} ${y-7.2}h8.4M${x+2.4} ${y-5.2}h5.8" stroke="#fff" stroke-width="1" opacity="${capOp}"/>` : ''); }
-    const hk = .66 - .3 * dark;   // how bright the holiday colours are by this light
-    // Valentine's Day: a heart-shaped box and a rose
-    if (w.occ === 'valentine') f += shadow(x, y, 8)
-      + `<path d="M${x-1} ${y-.6}C${x-10.6} ${y-6.6} ${x-8} ${y-13.4} ${x-3.4} ${y-12.6}C${x-1.8} ${y-12.2} ${x-1.2} ${y-10.8} ${x-1} ${y-9.6}C${x-.8} ${y-10.8} ${x-.2} ${y-12.2} ${x+1.4} ${y-12.6}C${x+6} ${y-13.4} ${x+8.6} ${y-6.6} ${x-1} ${y-.6}Z" fill="${mix(deep, '#d83a52', hk)}"/>`
-      + `<path d="M${x-7} ${y-7.6}q6 2.4 12 0" stroke="${mix(deep, '#f6d5dc', hk)}" stroke-width="1" fill="none"/>`
-      + `<path d="M${x+8.6} ${y}q1 -5 .4 -9.6M${x+8.8} ${y-4.6}q2.4 -1.6 3 .2" stroke="${mix(deep, '#3f8a45', hk)}" stroke-width=".9" fill="none"/><circle cx="${x+9}" cy="${y-10.6}" r="2.2" fill="${mix(deep, '#e0354d', hk + .08)}"/>`;
-    // St Patrick's Day: a pot of gold
-    if (w.occ === 'stpat') f += shadow(x, y, 8)
-      + `<ellipse cx="${x}" cy="${y-7.4}" rx="5.2" ry="2.6" fill="${mix(deep, '#f2c94c', hk + .12)}"/><circle cx="${x-2}" cy="${y-9}" r="1.5" fill="${mix(deep, '#ffe07a', hk + .14)}"/><circle cx="${x+1.8}" cy="${y-9.4}" r="1.5" fill="${mix(deep, '#ffe07a', hk + .14)}"/>`
-      + `<path d="M${x-6} ${y-6.4}Q${x-7.6} ${y} ${x-3.6} ${y}H${x+3.6}Q${x+7.6} ${y} ${x+6} ${y-6.4}Z" fill="${mix(deep, '#1a1a1e', .5)}"/><path d="M${x-6.8} ${y-6.6}h13.6" stroke="${mix(deep, '#3a3a40', .6)}" stroke-width="1.6" stroke-linecap="round"/>`
-      + `<circle class="tw" cx="${x-3.4}" cy="${y-10.8}" r=".8" fill="#fff"/><circle class="tw" style="animation-delay:-1.2s" cx="${x+3}" cy="${y-10.4}" r=".7" fill="#fff"/>`;
-    // Easter: a basket of painted eggs
-    if (w.occ === 'easter') { const eg = ['#f4b6c8', '#a8d8f0', '#f2e08a'];
-      f += shadow(x, y, 8) + `<path d="M${x-6.4} ${y-5.6}Q${x} ${y-16} ${x+6.4} ${y-5.6}" stroke="${mix(deep, '#c9a05a', hk)}" stroke-width="1.1" fill="none"/>`
-        + [[-3.4, -6.6], [0, -7.4], [3.4, -6.6]].map(([dx, dy], i) => `<ellipse cx="${x+dx}" cy="${y+dy}" rx="1.9" ry="2.5" fill="${mix(deep, eg[i], hk + .1)}"/>`).join('')
-        + `<path d="M${x-6.6} ${y-5.6}H${x+6.6}L${x+4.6} ${y}H${x-4.6}Z" fill="${mix(deep, '#b8873f', hk - .1)}"/><path d="M${x-6} ${y-3.6}h12M${x-5.2} ${y-1.6}h10.4" stroke="${mix(deep, '#7a5626', hk - .1)}" stroke-width=".6"/>`; }
-    // Thanksgiving: a pumpkin and a gourd from the harvest
-    if (w.occ === 'thanksgiving') f += shadow(x, y, 9)
-      + `<ellipse cx="${x-1.6}" cy="${y-4.4}" rx="6" ry="4.5" fill="${mix(deep, '#e8761c', hk)}"/><path d="M${x-3.6} ${y-8.6}q-1 4.2 0 8.4M${x+.4} ${y-8.6}q1 4.2 0 8.4" stroke="#000" stroke-width=".5" opacity=".25" fill="none"/><path d="M${x-1.6} ${y-8.8}q.4 -1.8 1.6 -2.4" stroke="${L('#5a6a2a')}" stroke-width="1.2" stroke-linecap="round" fill="none"/>`
-      + `<ellipse cx="${x+5.6}" cy="${y-2.6}" rx="3.4" ry="2.7" fill="${mix(deep, '#d9a23a', hk)}"/><path d="M${x+5.6} ${y-5.2}q.2 -1.2 1 -1.6" stroke="${L('#5a6a2a')}" stroke-width=".9" stroke-linecap="round" fill="none"/>`; }
+  }
   // by the log: a snowman once the snow is deep enough (he slumps as it thaws), a turkey at Thanksgiving, a rabbit at Easter,
   // and on Groundhog Day the groundhog, who only casts a shadow when the sun is out
   { const x = 383, y = gy(383) + 6;
@@ -966,10 +930,10 @@ function scene(d){
         : `<ellipse cx="${x}" cy="${y.toFixed(1)}" rx="1.8" ry="1.1" fill="${coneC}"/><path d="M${x-1.2} ${y.toFixed(1)}h2.4" stroke="${L('#3f2d1d')}" stroke-width=".4"/>`; } }
   // St Patrick's Day: shamrocks through the grass. Easter: painted eggs hidden round the camp. Memorial Day: red poppies at the foot of the flag.
   if (w.occ === 'stpat' && w.cover < .3) { const pr = mkRnd(17), sc = tint('#3fae5a', .62 - .3 * dark);
-    for (let i = 0; i < 24; i++) { const x = pr()*400, y = gy(x) + 4 + pr()*13; if (Math.abs(x - FIRE) < 16 || (x > 300 && x < 372)) continue;
+    for (let i = 0; i < 9; i++) { const x = pr()*400, y = gy(x) + 4 + pr()*13; if (Math.abs(x - FIRE) < 16 || (x > 300 && x < 372)) continue;
       f += `<path d="M${x.toFixed(1)} ${y.toFixed(1)}v-2.6" stroke="${sc}" stroke-width=".6"/>` + [[-1.2, -3.2], [1.2, -3.2], [0, -4.9]].map(([dx, dy]) => `<circle cx="${(x + dx).toFixed(1)}" cy="${(y + dy).toFixed(1)}" r="1.15" fill="${sc}"/>`).join(''); } }
   if (w.occ === 'easter') { const pr = mkRnd(29), eg = ['#f4b6c8', '#a8d8f0', '#f2e08a', '#b8e0a8', '#c8a8e8'];
-    for (let i = 0; i < 12; i++) { const x = 176 + pr()*220, y = gy(x) + 5 + pr()*11, rot = (pr()*50 - 25).toFixed(0); if (Math.abs(x - FIRE) < 16 || (x > 300 && x < 372)) continue;
+    for (let i = 0; i < 5; i++) { const x = 176 + pr()*220, y = gy(x) + 5 + pr()*11, rot = (pr()*50 - 25).toFixed(0); if (Math.abs(x - FIRE) < 16 || (x > 300 && x < 372)) continue;
       f += `<g transform="rotate(${rot} ${x.toFixed(1)} ${y.toFixed(1)})"><ellipse cx="${x.toFixed(1)}" cy="${y.toFixed(1)}" rx="1.9" ry="2.5" fill="${tint(eg[i % 5], .72 - .3 * dark)}"/><path d="M${(x - 1.7).toFixed(1)} ${y.toFixed(1)}h3.4" stroke="${tint('#ffffff', .5)}" stroke-width=".5"/></g>`; } }
   if (w.occ === 'memorial') { const pr = mkRnd(7), px = 177, pb = gy(px) + 4;
     for (let i = 0; i < 10; i++) { const x = px - 13 + pr()*28, y = pb + pr()*6, hg = 4 + pr()*3.4;
@@ -1046,7 +1010,7 @@ function startFx(sc){
     : {x: -20 - R()*300, y: 150 + R()*90, ph: R()*6.28, sp: R()*6.28, c: LEAFC[R()*2 | 0], v: 0};
   for (let i=0;i<nL;i++) S.leaves.push(newLeaf(true));
   // Halloween bats once it gets dark; fireworks on New Year and the Fourth of July nights
-  if (w.occ === 'halloween' && sc.dark > .25) for (let i = 0; i < 5; i++) S.bats.push({x: 200 + R()*200, y: 40 + R()*80, ph: R()*6.28, vx: (R() - .5)*30, vy: 0});
+  if (w.occ === 'halloween' && sc.dark > .25) for (let i = 0; i < 2; i++) S.bats.push({x: 200 + R()*200, y: 40 + R()*80, ph: R()*6.28, vx: (R() - .5)*30, vy: 0});
   const fireworks = (w.occ === 'newyear' || w.occ === 'july4') && sc.dark > .4 && w.rain < .3 && !w.storm;
   const FWC = w.occ === 'july4' ? ['#ff4a4a', '#ffffff', '#5a8cff'] : ['#ffd34a', '#ff6ad5', '#6af0ff', '#ffffff', '#9aff6a'];
   if (w.fog) for (let i=0;i<6;i++) S.fogs.push({x: R()*400 - 200, y: 120 + i*26 + R()*10, wd: 260 + R()*200, h: 14 + R()*14, v: 3 + R()*4 + w.wind*.3, a: (.08 + R()*.08) * w.fog});
@@ -1119,7 +1083,7 @@ function startFx(sc){
       F.fillStyle = `rgba(220,255,140,${(a*.9).toFixed(2)})`; F.beginPath(); F.arc(fl.x, fl.y, .9, 0, 6.283); F.fill();
       F.fillStyle = `rgba(220,255,140,${(a*.18).toFixed(2)})`; F.beginPath(); F.arc(fl.x, fl.y, 3.2, 0, 6.283); F.fill(); }
     // heart-shaped puffs of smoke on Valentine's Day
-    if (hearts) { S.heartT -= dt; if (S.heartT <= 0) { S.heartT = 2.2 + R()*1.6; S.hearts.push({x: FIRE + (R() - .5) * 4, y: sc.fy - 24 * sc.fireK, s: 2, ph: R()*6.28, life: 0}); } }
+    if (hearts) { S.heartT -= dt; if (S.heartT <= 0) { S.heartT = 7 + R()*5; S.hearts.push({x: FIRE + (R() - .5) * 4, y: sc.fy - 24 * sc.fireK, s: 2, ph: R()*6.28, life: 0}); } }
     for (let i = S.hearts.length - 1; i >= 0; i--) { const p = S.hearts[i]; p.life += dt; if (p.life > 4.4) { S.hearts.splice(i, 1); continue; }
       p.x += (3 + windV * .5 + Math.sin(t * 1.6 + p.ph) * 4) * dt; p.y -= 12 * dt; p.s += 1.3 * dt; const s = p.s;
       F.fillStyle = `rgba(255,150,178,${(.8 * Math.min(1, p.life * 3) * (1 - p.life/4.4)).toFixed(2)})`; F.beginPath(); F.moveTo(p.x, p.y + s*.9);
@@ -1279,7 +1243,6 @@ function render(){
       <div class="now"><div class="temp">${r(c.temperature_2m)}<sup>°</sup></div>
       <div class="cond">${demo ? 'Preview: ' + esc(demo.p.name) : esc(word)}</div>
       <div class="sub">↑ ${r(dl.temperature_2m_max[0])}° / ↓ ${r(dl.temperature_2m_min[0])}°<br>Feels like ${r(c.apparent_temperature)}°</div></div>
-      ${demo ? '' : '<button class="pvbtn" id="pvBtn">Preview weather</button>'}
     </section>
     <div class="cols"><div>
     <section class="card"><h2>Next 24 hours</h2><div class="hours" tabindex="0" aria-label="Hourly forecast">${hours}</div></section>
@@ -1529,9 +1492,28 @@ function drawSaved(){
   $('#saved').innerHTML = places.length ? '<h2 style="margin-top:14px">Saved places</h2>' + places.map((p,i) =>
     `<div class="row${i===cur?' cur':''}"><button class="grow" data-go="${i}" style="text-align:left;min-height:40px">${esc(p.name)}<small>${esc(p.region || '')}</small></button><button class="x" data-del="${i}" aria-label="Remove ${esc(p.name)}">✕</button></div>`).join('') : '';
 }
-function openSheet(){ drawSaved(); $('#results').innerHTML = ''; $('#q').value = ''; $('#sheet').classList.add('open'); setTimeout(() => $('#q').focus(), 50); }
+function openSheet(){ drawSaved(); $('#results').innerHTML = ''; $('#q').value = ''; $('#sheet').classList.add('open'); setTimeout(() => $('#q').focus({preventScroll: true}), 60); }
 function closeSheet(){ $('#sheet').classList.remove('open'); }
 function closeDay(){ $('#daySheet').classList.remove('open'); chart = null; }
+// swipe a sheet down to close it: from anywhere once it is scrolled to the top, or from its header at any time.
+// It follows the finger, then either slides away (dragged far enough or flicked) or springs back.
+function swipeToClose(sheet, close){
+  const p = sheet.querySelector('.panel'); let x0 = 0, y0 = 0, dy = 0, v = 0, ly = 0, lt = 0, mode = 0;   // mode: 0 deciding, 1 dragging, -1 not ours
+  p.addEventListener('touchstart', e => { const t = e.touches[0]; mode = e.touches.length > 1 || e.target.closest('.dchart') ? -1 : 0;
+    x0 = t.clientX; y0 = ly = t.clientY; lt = e.timeStamp; dy = v = 0; }, {passive: true});
+  p.addEventListener('touchmove', e => { if (mode < 0) return; const t = e.touches[0];
+    if (mode === 0) { const dx = t.clientX - x0, d = t.clientY - y0; if (Math.abs(dx) < 7 && Math.abs(d) < 7) return;
+      mode = d > 0 && d > Math.abs(dx) && (p.scrollTop <= 0 || e.target.closest('h3')) ? 1 : -1; if (mode < 0) return;
+      y0 = t.clientY; sheet.classList.add('drag'); }
+    e.preventDefault(); dy = Math.max(0, t.clientY - y0);
+    if (e.timeStamp > lt) { v = .6 * v + .4 * (t.clientY - ly) / (e.timeStamp - lt); ly = t.clientY; lt = e.timeStamp; }
+    p.style.transform = `translateY(${dy}px)`; sheet.style.background = `rgba(5,10,25,${(.6 * Math.max(0, 1 - dy / p.offsetHeight)).toFixed(3)})`; }, {passive: false});
+  const end = () => { if (mode !== 1) { mode = 0; return; } mode = 0;
+    sheet.classList.remove('drag'); p.style.transform = ''; sheet.style.background = '';
+    if (dy > Math.min(130, p.offsetHeight * .3) || v > .45) close(); };
+  p.addEventListener('touchend', end); p.addEventListener('touchcancel', end);
+}
+swipeToClose($('#daySheet'), closeDay); swipeToClose($('#sheet'), closeSheet);
 
 let timer, lastQ = '';
 async function search(q){
@@ -1565,7 +1547,7 @@ $('#closeSheet').onclick = closeSheet;
 $('#closeDay').onclick = closeDay;
 $('#sheet').onclick = e => { if (e.target.id === 'sheet') closeSheet(); };
 $('#daySheet').onclick = e => { if (e.target.id === 'daySheet') closeDay(); };
-$('#app').onclick = e => { if (!data) return; if (e.target.closest('#pvBtn')) return openPv(); const b = e.target.closest('[data-day]'); if (b) return openDay(+b.dataset.day); const t = e.target.closest('[data-info]'); if (t) openInfo(t.dataset.info); };
+$('#app').onclick = e => { if (!data) return; const b = e.target.closest('[data-day]'); if (b) return openDay(+b.dataset.day); const t = e.target.closest('[data-info]'); if (t) openInfo(t.dataset.info); };
 document.addEventListener('keydown', e => { if (e.key === 'Escape') { closeSheet(); closeDay(); } });
 $('#q').oninput = e => { clearTimeout(timer); timer = setTimeout(() => search(e.target.value), 280); };
 $('#gpsBtn').onclick = gps;
@@ -1579,56 +1561,14 @@ $('#unitBtn').onclick = () => { unit = unit === 'F' ? 'C' : 'F'; store.set('unit
 $('#refreshBtn').onclick = () => load(true);
 document.addEventListener('visibilitychange', () => { if (!document.hidden && data && Date.now() - data._ms > 10*60*1000) load(true); });
 
-// scene preview panel: pick a weather, then slide time, wind and feels-like to see the camp change
+// weather presets, used by the scene test hooks below
 const PV = [
   {name:'Clear', kind:'clear', cloud:5}, {name:'Partly cloudy', kind:'partly', cloud:45}, {name:'Overcast', kind:'cloudy', cloud:96},
   {name:'Drizzle', kind:'rain', cloud:90, rain:.25}, {name:'Rain', kind:'rain', cloud:95, rain:.6}, {name:'Downpour', kind:'rain', cloud:100, rain:1},
   {name:'Sun shower', kind:'rain', cloud:55, rain:.3}, {name:'Thunderstorm', kind:'storm', cloud:100, rain:.8}, {name:'Hail', kind:'storm', cloud:100, rain:.7, hail:1},
   {name:'Freezing rain', kind:'rain', cloud:100, rain:.45, icy:1, maxT:31}, {name:'Snow', kind:'snow', cloud:95, snow:.5, maxT:33}, {name:'Heavy snow', kind:'snow', cloud:100, snow:1, maxT:33},
   {name:'Fog', kind:'fog', cloud:90, fog:.8}, {name:'Freezing fog', kind:'fog', cloud:90, fog:.9, icy:1, maxT:31}];   // maxT: the warmest it can be for that weather
-const pv = document.createElement('div'); pv.className = 'pv'; pv.id = 'pv'; pv.hidden = true;
-pv.innerHTML = `<div class="pvh"><b>Scene preview</b><button id="pvDone">Back to live</button></div>
-  <div class="chips" id="pvChips">${PV.map((p,i) => `<button data-pv="${i}">${p.name}</button>`).join('')}</div>
-  <div class="chips" id="pvTog"><button data-tg="cover">Snow on the ground</button><button data-tg="wetg">Just rained</button><button data-tg="smoke">Smoky air</button></div>
-  <label>Time of day<input type="range" id="pvT" min="0" max="1435" step="5"><b id="pvTv"></b></label>
-  <label>Wind<input type="range" id="pvW" min="0" max="50" step="1"><b id="pvWv"></b></label>
-  <label>Feels like<input type="range" id="pvF" min="-30" max="110" step="1"><b id="pvFv"></b></label>
-  <label>Moon<input type="range" id="pvM" min="0" max="1" step=".01"><b id="pvMv"></b></label>
-  <div class="pvsel"><select id="pvS" aria-label="Season"><option value="auto">Season: today's</option><option value="spring">Spring</option><option value="summer">Summer</option><option value="fall">Fall</option><option value="winter">Winter</option></select>
-  <select id="pvO" aria-label="Special day"><option value="auto">Special day: today's</option><option value="none">No special day</option><option value="newyear">New Year</option><option value="groundhog">Groundhog Day</option><option value="valentine">Valentine's Day</option><option value="stpat">St Patrick's Day</option><option value="easter">Easter</option><option value="memorial">Memorial Day</option><option value="flagday">Flag Day</option><option value="july4">Fourth of July</option><option value="remember">Patriot Day (half-staff)</option><option value="halloween">Halloween</option><option value="veterans">Veterans Day</option><option value="thanksgiving">Thanksgiving</option><option value="christmas">Christmas</option></select></div>`;
-document.body.append(pv);
-let pvRaf = 0;
-const moonName = p => ['New', 'Wax. cres.', '1st qtr', 'Wax. gib.', 'Full', 'Wan. gib.', '3rd qtr', 'Wan. cres.'][Math.round(p * 8) % 8];
-const pvShow = () => { $('#pvTv').textContent = clock(demo.mins); $('#pvWv').textContent = r(unit === 'F' ? demo.wind : demo.wind * 1.609) + ' ' + sp();
-  $('#pvFv').textContent = r(unit === 'F' ? demo.feels : (demo.feels - 32) * 5/9) + '°';
-  $('#pvMv').textContent = moonName(conditions(data).mp);
-  pv.querySelectorAll('[data-pv]').forEach(b => b.classList.toggle('on', PV[+b.dataset.pv] === demo.p));
-  pv.querySelectorAll('[data-tg]').forEach(b => b.classList.toggle('on', !!demo[b.dataset.tg]));
-  cancelAnimationFrame(pvRaf); pvRaf = requestAnimationFrame(render); };
-function openPv(){
-  const w = conditions(data);
-  const p = (w.hail && PV.find(p => p.hail)) || (w.glaze && PV.find(p => p.icy && p.rain)) || (w.rime && PV.find(p => p.icy && p.fog)) || PV.find(p => p.kind === w.kind && (w.kind !== 'rain' || (w.rain > .8 ? p.rain === 1 : w.rain < .35 ? p.rain === .25 : p.rain === .6)) && (w.kind !== 'snow' || (w.snow > .8) === (p.snow === 1))) || PV[0];
-  // start from what is really out there: the weather, snow already lying, ground still wet from rain, smoke in the air
-  demo = {p, mins: mins(data.current.time), wind: Math.round(w.wind), feels: Math.round(w.feels), cover: w.cover > .3 && !w.snow, wetg: w.wetg > .2 && !w.rain, smoke: w.haze > .4};
-  $('#pvT').value = demo.mins; $('#pvW').value = demo.wind; $('#pvF').value = demo.feels; $('#pvM').value = w.mp.toFixed(2); $('#pvS').value = 'auto'; $('#pvO').value = 'auto';
-  pv.hidden = false; scrollTo({top: 0, behavior: 'smooth'}); pvShow();
-  const on = pv.querySelector('[data-pv].on'), ch = $('#pvChips'); if (on) ch.scrollLeft = on.offsetLeft - ch.offsetLeft - ch.clientWidth / 2 + on.offsetWidth / 2;   // bring the chosen weather into view
-}
-const closePv = () => { pv.hidden = true; demo = null; render(); };
-$('#pvChips').onclick = e => { const b = e.target.closest('[data-pv]'); if (!b) return; demo.p = PV[+b.dataset.pv];
-  if (demo.p.maxT != null && demo.feels > demo.p.maxT) { demo.feels = demo.p.maxT - 4; $('#pvF').value = demo.feels; }   // snow and ice need it cold enough
-  pvShow(); };
-$('#pvTog').onclick = e => { const b = e.target.closest('[data-tg]'); if (b) { demo[b.dataset.tg] = !demo[b.dataset.tg]; pvShow(); } };
-$('#pvT').oninput = e => { demo.mins = +e.target.value; pvShow(); };
-$('#pvW').oninput = e => { demo.wind = +e.target.value; pvShow(); };
-$('#pvF').oninput = e => { demo.feels = +e.target.value; pvShow(); };
-$('#pvM').oninput = e => { demo.mp = +e.target.value % 1; pvShow(); };
-$('#pvS').onchange = e => { demo.season = e.target.value; pvShow(); };
-$('#pvO').onchange = e => { demo.occ = e.target.value; pvShow(); };
-$('#pvDone').onclick = closePv;
-// the Android back button: close whatever is open on top first; false means nothing was, so the app can go to the background
-window.__wxBack = () => { if ($('#daySheet').classList.contains('open')) { closeDay(); return true; } if ($('#sheet').classList.contains('open')) { closeSheet(); return true; }
-  if (!pv.hidden) { closePv(); return true; } return false; };
+window.__wxBack = () => { if ($('#daySheet').classList.contains('open')) { closeDay(); return true; } if ($('#sheet').classList.contains('open')) { closeSheet(); return true; } return false; };
 
 // test hooks for checking the scene: __wxDemo(weatherCode, feelsLike, 'HH:MM', windSpeed, cloudCover, gusts)
 window.__wxDemo = (code, fl, time, ws, cloud, gust) => { if (!data) return; const c = data.current; c.weather_code = code; c.apparent_temperature = fl;
