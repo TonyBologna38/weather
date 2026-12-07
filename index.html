@@ -13,10 +13,13 @@
 <style>
 /* VOICE everyday: a calm, glanceable phone tool
    IDEA the window: a lakeside camp outside right now, alive, with a hiker in it
-   PICTURE hills, lake, pines, tent, tarp and campfire; sky by time of day; clouds, rain, snow, wind, smoke and lightning at the real intensity; the hiker dressed for the feels-like temperature and leaning into the wind
-   COLOUR sky and ground colours from the scene; the page below takes a deep version of the sky; white ink; warm fire light
+   PICTURE layered silhouette: peaks, ridge, lake, hills and camp as flat tonal layers getting darker toward the viewer,
+     with rim light from the sun, moon or fire; clouds, rain, snow, wind, smoke and lightning at the real intensity;
+     a still, seated hiker dressed for the feels-like temperature whose clothes move with the weather
+   COLOUR every layer is the horizon colour sliding toward one deep tone; the page takes that deep tone; white ink; warm fire light
    TYPE Outfit 300 for the big number, Outfit 400/500 for text
-   LAYOUT one column: live scene with temperature, rain note (only when wet), hourly strip, 10-day (tap for hours), detail tiles (tap for more) */
+   LAYOUT phone / folded: one column. Unfolded (Fold 8 inner screen) and wider: scene across the top, then two columns,
+     hourly + 10-day on the left, rain note + detail tiles on the right */
 :root{--bg:#183667;--ink:#fff;--soft:rgba(255,255,255,.78);--panel:rgba(255,255,255,.11);--line:rgba(255,255,255,.16);--warm:#ffb347;--cold:#8fd3ff}
 *{box-sizing:border-box;min-width:0}
 html,body{margin:0;min-height:100%}
@@ -155,6 +158,16 @@ h2{font-size:14px;font-weight:500;color:var(--soft);margin:0 0 8px}
 .shim{animation:shim 7s ease-in-out infinite alternate}
 @keyframes shim{to{transform:translateX(14px)}}
 @media(prefers-reduced-motion:reduce){.sway,.flut,.swing,.flap,.drip,.bob,.breath,.billow,.flick,.glowf,.steam,.rays,.pulse,.tw,.shim,.spin{animation:none}}
+.rim *{fill:var(--rc)!important;opacity:1!important}
+.rim [stroke]{stroke:var(--rc)!important}
+.rim [fill="none"]{fill:none!important}
+.rim .steam,.rim .drip,.rim .breath{display:none}
+@media(min-width:700px){
+  .wrap{max-width:1180px}
+  .hero{height:clamp(380px,min(70vh,62vw),720px)}
+  .cols{display:grid;grid-template-columns:minmax(0,1.1fr) minmax(0,1fr);gap:0 16px;align-items:start}
+  .tiles{grid-template-columns:repeat(2,minmax(0,1fr))}
+}
 @media(max-width:380px){.day{grid-template-columns:3.6em 30px 2.6em 2.3em minmax(0,1fr) 2.3em 8px;gap:6px}.facts{grid-template-columns:repeat(2,minmax(0,1fr))}}
 </style>
 </head>
@@ -362,8 +375,7 @@ function person(o, w, L){
   if (o.buff) h += `<path d="M295 145.5h12.5v8.5q-6 2 -12.5 0z" fill="${L('#a64b3c')}"/><path d="M296 149h11M296 151.6h11" stroke="${L('#7f3529')}" stroke-width=".7"/>`;
   // hood: in wind it puffs out a little at the back
   if (o.hood) h += (breezy ? `<g class="billow" style="--ba:${(.015 + wa*.04).toFixed(3)};--bd:${clamp(1.2 - w.wind/40, .35, 1.2).toFixed(2)}s;transform-origin:0% 50%"><path d="M310 124Q${(316.6 + wa*1.6).toFixed(1)} 127 ${(316.4 + wa*1.8).toFixed(1)} 135Q316 141 312.6 146L310 140Z" fill="${topD}"/></g>` : '')
-    + `<path d="M288.6 137Q288 118.5 301.2 117.6Q315.4 118 315.6 134Q315.6 146 309.4 152L305.6 147.6Q308.2 140 306 132.4Q302 126.4 294.4 128.4Q291.2 131.4 291.2 137.6Z" fill="${topD}"/>`
-    + `<path d="M296 121.4Q306 119 313 128" stroke="#fff" stroke-width="1" opacity=".18" fill="none"/>`;
+    ;
   // a chin-length bob, tucked behind the ear; stays put
   if (!o.hood) h += `<path d="M305 127Q315 127.6 314.8 139.6Q314.6 148 311.8 151.6Q308.8 154.4 305.2 152.4Q306.8 146 305.2 139.6Z" fill="${hair}"/>`
     + `<path d="M309.6 136q2 7 1 14.4M312.4 135.4q1.4 7 .4 13.6" stroke="${hairD}" stroke-width=".8" fill="none" opacity=".8"/>`;
@@ -374,7 +386,13 @@ function person(o, w, L){
     + `<path d="M290.4 133Q294 125.6 302.4 126.2Q296.2 128.6 293.6 135Z" fill="${hairD}" opacity=".55"/>`
     + `<path d="M295 124.6Q303 122.4 309.8 127.4M298 123.4Q306 123.6 311 130" stroke="${hairHi}" stroke-width="1.1" fill="none" opacity=".8"/>`
     + `<path d="M305.4 152.2q3.2 1.6 6.6 -.8" stroke="${hairHi}" stroke-width=".8" fill="none" opacity=".7"/>`;
-  else h += `<path d="M291.4 131.6Q295 127.4 300 128.4Q296 129.6 293.4 134Z" fill="${hair}"/><path d="M289.2 136.4Q289.6 121 301 120.4Q313 120.8 314 133" stroke="${topH}" stroke-width="1.2" fill="none" opacity=".6"/>`
+  // the rain hood: a snug dome that follows the head, a short stiff brim over the forehead, an opening for the face
+  else h += `<path d="M290.6 148Q287.8 139 288.4 131Q289.4 120.2 300.8 119.2Q313.8 118.8 315.2 132.4Q316 142 312.4 150.8L306 153.8L298.6 151.4Q294.6 150.4 290.6 148Z" fill="${top}"/>`
+    + `<path d="M305 120.4Q314.4 123.4 315.2 132.4Q316 142 312.4 150.8L306 153.8Q311 143 309.6 132Q308.6 124.6 305 120.4Z" fill="#000" opacity=".16"/>`
+    + `<path d="M291.4 147Q288.8 138.6 290.8 131.6Q293.4 127.6 297.8 128.4Q300 135 299.4 141.4Q298.6 146.6 295 148.6Z" fill="${skin}"/>`
+    + `<path d="M291.4 131.6Q295 128.6 299 129.8Q295.6 131 292.8 134.6Z" fill="${hair}"/>`
+    + `<path d="M287.2 130Q291.6 126 299 127.2L298.8 129.4Q292.4 128.6 288 132Z" fill="${topD}"/>`
+    + `<path d="M299.6 120.6Q309.6 122 314 131.6" stroke="${topH}" stroke-width=".8" fill="none" opacity=".7"/>`
     + `<g${breezy ? fl(';transform-origin:50% 0%') : ''}><path d="M291.8 139.6q-.8 4.6 .4 8.6M293.8 140.6q-.4 4 .8 7.4" stroke="${L('#cfd4d8')}" stroke-width=".6" fill="none"/><rect x="291.2" y="147.6" width="1.6" height="2.2" rx=".6" fill="${L('#2b2b2b')}"/></g>`;
   if (o.beanie) h += `<path d="M289.6 132Q289.6 118.4 301 118Q313 118.4 313 131Z" fill="${L('#c9973f')}"/><path d="M289.4 128.4h23.8v4.4h-23.8z" fill="${L('#a87a2c')}"/>`
     + [294,298,302,306,310].map(x => `<path d="M${x} 120.6v7.4" stroke="${L('#b0852f')}" stroke-width=".7"/>`).join('');
@@ -406,12 +424,16 @@ function person(o, w, L){
 function scene(d){
   const w = conditions(d), P = PH[w.phase], g = greyOf(w), night = w.night;
   const target = night ? '#141922' : w.storm ? '#4a5262' : '#8a939e';
-  const s1 = mix(P.s1, target, g), s2 = mix(P.s2, target, g), far = mix(P.far, target, g*.8), water = mix(P.water, target, g*.8);
-  let mid = mix(P.mid, target, g*.45), gnd = mix(P.gnd, target, g*.45);
-  if (w.snow) { const k = .55 + w.snow*.35; mid = mix(mid, night ? '#6d7a90' : '#e6edf5', k); gnd = mix(gnd, night ? '#7d8aa0' : '#f2f6fa', k + .05); }
-  const bg = mix(s1, '#0a1020', .5); setBg(bg);
-  const light = P.light * (1 - g*.25);
-  const L = c => mix(c, night ? '#0b1230' : w.phase === 'day' ? '#2a3140' : '#3a2440', 1 - light);
+  const s1 = mix(P.s1, target, g), s2 = mix(P.s2, target, g);
+  // layered silhouette style: each layer slides from the horizon colour toward a deep tone the nearer it is,
+  // objects are near-solid shapes in that deep tone, edged with light from the sun, moon or fire
+  const deep = mix(s1, {day:'#0f2318', dawn:'#1d1128', dusk:'#1d1128', night:'#04060d'}[w.phase], .8);
+  const layer = t => mix(s2, deep, t);
+  const far = layer(.5), water = mix(s2, s1, .3);
+  let mid = layer(.72), gnd = layer(.88);
+  if (w.snow) { const sc = night ? '#5a6684' : '#dde5ef', k = .45 + w.snow*.35; mid = mix(mid, sc, k*.8); gnd = mix(gnd, sc, k); }
+  setBg(mix(deep, s1, .3));
+  const L = c => mix(deep, c, .14), tint = (c, k = .5) => mix(deep, c, k);
   const o = outfit(w);
   let seed = 11; const rnd = () => (seed = seed * 16807 % 2147483647) / 2147483647;
   const W = 400, H = 300, sunUp = w.cloud < 88 && w.rain < .5 && !w.storm;
@@ -423,29 +445,38 @@ function scene(d){
   const shOp = night ? (burning ? .32 : .12) : .3 * (1 - w.cloud/100*.75);
   const shadow = (x, y, base) => { const lx = night ? FIRE : sx, len = night ? (burning ? 16 : 0) : w.phase === 'day' ? 9 : 30, dir = Math.sign(x - lx) || 1;
     return `<ellipse cx="${(x + dir*len*.5).toFixed(1)}" cy="${y.toFixed(1)}" rx="${(base + len*.5).toFixed(1)}" ry="2.8" fill="#000" opacity="${shOp.toFixed(2)}"/>`; };
+  // rim light: a copy of a shape in the light's colour, nudged toward the light, peeking out from behind it
+  const lit = night ? (burning ? {x: FIRE, y: fy - 10, c: '#ff9a4a'} : {x: sx, y: 0, c: '#9fb2d8'})
+    : {x: sx, y: sy, c: w.phase === 'day' ? mix(P.glow, '#ffffff', .35) : P.glow};
+  const rimOp = night ? (burning ? .95 : w.cloud < 70 ? .5 : .22) : clamp(1 - w.cloud/100*.7 - w.rain*.3, .22, 1);
+  const rim = (svg, x, y, k = 1) => { const dx = (Math.sign(lit.x - x) || 1) * .9 * k, dy = (lit.y < y ? -.9 : .2) * k;
+    const fall = night && burning ? clamp(1.15 - Math.hypot(x - lit.x, (y - lit.y) * .5) / 150, .08, 1) : 1;   // firelight fades with distance
+    return `<g class="rim" style="--rc:${lit.c}" opacity="${(rimOp * fall).toFixed(2)}" transform="translate(${dx.toFixed(2)} ${dy.toFixed(2)})">${svg}</g>${svg}`; };
   // back layer: sky, sun or moon, stars
   let b = `<defs><linearGradient id="sg" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="${s1}"/><stop offset=".62" stop-color="${s2}"/></linearGradient>`
     + `<mask id="mm"><rect width="400" height="300" fill="#fff"/><circle cx="312" cy="50" r="15" fill="#000"/></mask></defs><rect width="${W}" height="${H}" fill="url(#sg)"/>`;
   if (night && w.cloud < 70) for (let i=0;i<60;i++) b += `<circle class="tw" style="animation-delay:-${(rnd()*3).toFixed(2)}s;animation-duration:${(1.8+rnd()*2.5).toFixed(1)}s" cx="${r(rnd()*W)}" cy="${r(rnd()*150)}" r="${(rnd()*1.1+.4).toFixed(1)}" fill="#fff"/>`;
   if (sunUp) {
     const dim = 1 - w.cloud/100*.6;
-    if (w.phase === 'day') b += `<circle class="pulse" cx="${sx}" cy="${sy}" r="52" fill="${P.glow}"/><g class="rays" opacity="${(.5*dim).toFixed(2)}">${Array.from({length:12}, (_,i) => { const a = i*Math.PI/6; return `<path d="M${(sx+Math.cos(a)*30).toFixed(1)} ${(sy+Math.sin(a)*30).toFixed(1)}L${(sx+Math.cos(a)*44).toFixed(1)} ${(sy+Math.sin(a)*44).toFixed(1)}" stroke="#ffe48a" stroke-width="3" stroke-linecap="round"/>`; }).join('')}</g><circle cx="${sx}" cy="${sy}" r="22" fill="#ffd65a" opacity="${(.6+.4*dim).toFixed(2)}"/>`;
-    else if (night) b += `<circle class="pulse" cx="${sx}" cy="${sy-6}" r="38" fill="#fff"/><circle cx="${sx}" cy="${sy-6}" r="17" fill="#f4f1d6" mask="url(#mm)" opacity="${(.5+.5*dim).toFixed(2)}"/>`;
-    else b += `<circle class="pulse" cx="${sx}" cy="${sy}" r="70" fill="${P.glow}"/><circle cx="${sx}" cy="${sy}" r="26" fill="${P.glow}" opacity="${(.6+.4*dim).toFixed(2)}"/>`;
+    if (w.phase === 'day') b += `<circle class="pulse" opacity=".2" cx="${sx}" cy="${sy}" r="52" fill="${P.glow}"/><g class="rays" opacity="${(.5*dim).toFixed(2)}">${Array.from({length:12}, (_,i) => { const a = i*Math.PI/6; return `<path d="M${(sx+Math.cos(a)*30).toFixed(1)} ${(sy+Math.sin(a)*30).toFixed(1)}L${(sx+Math.cos(a)*44).toFixed(1)} ${(sy+Math.sin(a)*44).toFixed(1)}" stroke="#ffe48a" stroke-width="3" stroke-linecap="round"/>`; }).join('')}</g><circle cx="${sx}" cy="${sy}" r="22" fill="#ffd65a" opacity="${(.6+.4*dim).toFixed(2)}"/>`;
+    else if (night) b += `<circle class="pulse" opacity=".2" cx="${sx}" cy="${sy-6}" r="38" fill="#fff"/><circle cx="${sx}" cy="${sy-6}" r="17" fill="#f4f1d6" mask="url(#mm)" opacity="${(.5+.5*dim).toFixed(2)}"/>`;
+    else b += `<circle class="pulse" opacity=".2" cx="${sx}" cy="${sy}" r="70" fill="${P.glow}"/><circle cx="${sx}" cy="${sy}" r="26" fill="${P.glow}" opacity="${(.6+.4*dim).toFixed(2)}"/>`;
   } else if (w.phase === 'day') b += `<circle cx="300" cy="62" r="60" fill="#fff" opacity=".1"/>`;
   // front layer
   let f = `<defs><radialGradient id="fg"><stop offset="0" stop-color="#ffb35c" stop-opacity=".9"/><stop offset=".45" stop-color="#ff8a3c" stop-opacity=".35"/><stop offset="1" stop-color="#ff7a2c" stop-opacity="0"/></radialGradient>`
     + `<radialGradient id="lg"><stop offset="0" stop-color="#ffe2a0" stop-opacity=".9"/><stop offset="1" stop-color="#ffcf70" stop-opacity="0"/></radialGradient></defs>`;
   // distant mountains, hazy and snow-capped
-  const mtn = mix(far, s2, .38), cap = night ? mix('#aab4c8', far, .45) : mix('#f4f7fb', target, g*.5);
+  const mtn = layer(.28), cap = mix(mtn, '#ffffff', night ? .14 : .4);
   f += `<path d="M90 186L150 146L176 160L214 122L240 142L268 128L300 150L332 116L362 138L384 126L400 134V186Z" fill="${mtn}"/>`
     + `<path d="M214 122L240 142L224 186ZM268 128L300 150L282 186ZM332 116L362 138L346 186ZM150 146L176 160L164 186Z" fill="#000" opacity=".1"/>`
     + `<path d="M214 122L205 130L210 129L214 133L219 129L224 131ZM268 128L262 133L266 133L270 136L274 133L278 135ZM332 116L322 125L327 124L332 129L337 124L343 126Z" fill="${cap}"/>`;
   f += `<path d="M0 182C50 160 90 172 140 166S230 150 290 162S360 168 400 158V200H0Z" fill="${far}"/>`;
   // a distant tree line along the far ridge
-  const ridge = mix(far, '#000000', .18);
+  const ridge = layer(.6);
   for (let x = 4; x < 400; x += 7 + rnd()*6) { const yb = 168 + 8*Math.sin(x/50) + 6; const hgt = 6 + rnd()*7; f += `<path d="M${x.toFixed(1)} ${(yb-hgt).toFixed(1)}l-3 ${hgt.toFixed(1)}h6z" fill="${ridge}"/>`; }
   f += `<rect y="186" width="${W}" height="34" fill="${water}"/>`;
+  // the peaks reflected upside down in the still parts of the lake (wind breaks the reflection up)
+  if (w.wind < 20) f += `<g class="shim" opacity="${(.28 - w.wind/90).toFixed(2)}"><path transform="translate(0 372) scale(1 -1)" d="M90 186L150 146L176 160L214 122L240 142L268 128L300 150L332 116L362 138L384 126L400 134V186Z" fill="${mtn}"/></g>`;
   if (sunUp && w.phase !== 'day') f += `<g class="shim">` + [0,1,2,3,4,5].map(i => `<rect x="${(sx - 13 + i*1.6 + rnd()*4).toFixed(1)}" y="${189 + i*4.4}" width="${(26 - i*3).toFixed(1)}" height="1.5" rx=".75" fill="${P.glow}" opacity="${(.55 - i*.07).toFixed(2)}"/>`).join('') + `</g>`;
   if (night && burning) f += `<ellipse cx="${FIRE}" cy="205" rx="10" ry="10" fill="#ff9a4a" opacity=".22"/>`;
   f += `<g class="shim">` + Array.from({length:9}, (_,i) => `<rect x="${r(rnd()*360)}" y="${190+i*3.4}" width="${r(20+rnd()*40)}" height="1.3" fill="#fff" opacity="${(.1+rnd()*.12).toFixed(2)}"/>`).join('') + `</g>`;
@@ -457,17 +488,17 @@ function scene(d){
     + `<g class="shim"><path d="M278 197.4h10M306 197.8h11" stroke="#fff" stroke-width=".7" opacity=".25"/></g>`;
   f += `<path d="M0 214C70 200 150 212 220 207S340 196 400 204V300H0Z" fill="${mid}"/>`;
   // cattails and reeds along the shore
-  if (!w.snow || w.snow < .5) { const reed = mix(mid, '#1d2a18', .35), head = L('#5a3b26');
+  if (!w.snow || w.snow < .5) { const reed = layer(.84), head = layer(.9);
     let rd = ''; for (let i = 0; i < 14; i++) { const x = 360 + i*2.7 + rnd()*1.5, y = 205 + (x - 360)*.03, hgt = 9 + rnd()*9;
       rd += `<path d="M${x.toFixed(1)} ${y.toFixed(1)}q${(rnd()*2 - 1).toFixed(1)} ${(-hgt/2).toFixed(1)} ${(rnd()*2).toFixed(1)} ${(-hgt).toFixed(1)}" stroke="${reed}" stroke-width=".9" fill="none"/>`
         + (i % 3 === 0 ? `<rect x="${(x + .4).toFixed(1)}" y="${(y - hgt - 2).toFixed(1)}" width="1.8" height="5" rx=".9" fill="${head}"/>` : ''); }
     f += `<g class="sway" style="--sa:${clamp(w.wind/2, 2, 18).toFixed(1)}deg;--sd:${clamp(2.8 - w.wind/18, .5, 2.8).toFixed(2)}s">${rd}</g>`; }
   // pines: one far left for wide screens, one behind the camp
-  const leaf = night ? '#10261f' : mix('#2f6a3a', target, g*.4), tsa = clamp(w.wind/5, .4, 8), tsd = clamp(4 - w.wind/12, 1.1, 4);
+  const leaf = layer(.95), tsa = clamp(w.wind/5, .4, 8), tsd = clamp(4 - w.wind/12, 1.1, 4);
   const pine = (tx, k, cls) => { const tb = gy(tx); const T = (top, wd, base) => [tb - (tb - top)*k, wd*k, tb - (tb - base)*k];
-    return shadow(tx, tb + 1, 14*k) + `<g class="sway" style="--sa:${(tsa*(cls ? 1 : .8)).toFixed(1)}deg;--sd:${tsd.toFixed(2)}s"><rect x="${tx-3*k}" y="${tb-14*k}" width="${6*k}" height="${16*k}" fill="${L('#4a3426')}"/>`
+    return shadow(tx, tb + 1, 14*k) + rim(`<g class="sway" style="--sa:${(tsa*(cls ? 1 : .8)).toFixed(1)}deg;--sd:${tsd.toFixed(2)}s"><rect x="${tx-3*k}" y="${tb-14*k}" width="${6*k}" height="${16*k}" fill="${L('#4a3426')}"/>`
       + [[150,34,188],[164,40,210],[184,46,tb-10]].map(a => T(...a)).map(([top,wd,base]) => `<path d="M${tx} ${top.toFixed(1)}L${(tx-wd/2).toFixed(1)} ${base.toFixed(1)}H${(tx+wd/2).toFixed(1)}Z" fill="${leaf}"/><path d="M${tx} ${top.toFixed(1)}L${(tx+wd/2).toFixed(1)} ${base.toFixed(1)}H${(tx+6*k).toFixed(1)}Z" fill="#000" opacity=".18"/>`
-        + (w.snow ? `<path d="M${tx} ${top.toFixed(1)}L${(tx-wd/5).toFixed(1)} ${(top+(base-top)*.38).toFixed(1)}Q${tx} ${(top+(base-top)*.3).toFixed(1)} ${(tx+wd/5).toFixed(1)} ${(top+(base-top)*.38).toFixed(1)}Z" fill="#fff"/>` : '')).join('') + `</g>`; };
+        + (w.snow ? `<path d="M${tx} ${top.toFixed(1)}L${(tx-wd/5).toFixed(1)} ${(top+(base-top)*.38).toFixed(1)}Q${tx} ${(top+(base-top)*.3).toFixed(1)} ${(tx+wd/5).toFixed(1)} ${(top+(base-top)*.38).toFixed(1)}Z" fill="#fff"/>` : '')).join('') + `</g>`, tx, tb - 60*k, k); };
   f += pine(70, .85) + pine(108, .6);
   f += pine(186, 1, 1);
   let gp = `M0 ${gy(0).toFixed(1)}`; for (let x=20;x<=W;x+=20) gp += `L${x} ${gy(x).toFixed(1)}`;
@@ -483,6 +514,7 @@ function scene(d){
   // tent
   const tb = gy(TENT) + 1, tent = L('#9a5b3c'), tentD = L('#6e3f28');
   f += shadow(TENT, tb + 1, 38);
+  f += rim(`<path d="M196 ${tb}Q205 ${tb-40} ${TENT} ${tb-45}Q259 ${tb-40} 268 ${tb}Z" fill="${tent}"/>`, TENT, tb - 25, 1.1);
   f += `<path d="M196 ${tb}Q205 ${tb-40} ${TENT} ${tb-45}Q259 ${tb-40} 268 ${tb}Z" fill="${tent}"/>`
     + `<path d="M${TENT} ${tb-45}Q259 ${tb-40} 268 ${tb}L238 ${tb}Z" fill="#000" opacity=".2"/>`
     + `<path d="M200 ${tb}Q${TENT} ${tb-64} 264 ${tb}" stroke="${L('#c98a5e')}" stroke-width=".9" fill="none" opacity=".6"/>`
@@ -497,7 +529,7 @@ function scene(d){
     const fd = clamp(1.3 - w.wind/22, .14, 1.3), fa = clamp(4 + w.wind*.6, 4, 22);
     f += `<path d="M${ax} ${ay}Q${(ax+bx)/2} ${(ay+by)/2 + 7} ${bx} ${by}" stroke="${L('#d9d2c3')}" stroke-width=".5" fill="none" opacity=".8"/>`;
     cols.forEach((c, i) => { const t = (i + 1) / (cols.length + 1), x = ax + (bx - ax)*t, y = ay + (by - ay)*t + 14*t*(1 - t);
-      f += `<path class="flap" style="--fd:${(fd + (i % 3)*.07).toFixed(2)}s;--fa:${fa.toFixed(1)}deg;transform-origin:50% 0%;animation-delay:-${(i*.21).toFixed(2)}s" d="M${(x-2.4).toFixed(1)} ${y.toFixed(1)}h4.8l-2.4 5.6z" fill="${L(c)}"/>`; }); }
+      f += `<path class="flap" style="--fd:${(fd + (i % 3)*.07).toFixed(2)}s;--fa:${fa.toFixed(1)}deg;transform-origin:50% 0%;animation-delay:-${(i*.21).toFixed(2)}s" d="M${(x-2.4).toFixed(1)} ${y.toFixed(1)}h4.8l-2.4 5.6z" fill="${tint(c, .55)}"/>`; }); }
   if (night) f += `<circle cx="239" cy="${tb-22}" r="16" fill="url(#lg)" class="glowf" style="--g1:.45;--g2:.6"/><rect x="237.4" y="${tb-25}" width="3.2" height="5" rx="1" fill="#ffe7a8"/>`;
   // tarp over camp and gear when it is wet or snowing
   const wetCamp = w.rain > 0 || w.snow > 0;
@@ -515,7 +547,7 @@ function scene(d){
     f += shadow(wx, wy, 9) + [0,1,2].map(i => `<rect x="${wx-9 + i*1.5}" y="${wy-3.2-i*2.8}" width="${16 - i*3}" height="3" rx="1.5" fill="${L(i % 2 ? '#6a4a30' : '#5a3b26')}"/><circle cx="${wx-9 + i*1.5}" cy="${wy-1.7-i*2.8}" r="1.5" fill="${L('#c9a57a')}"/>`).join('');
   }
   // trodden dirt around the fire
-  f += `<ellipse cx="${FIRE + 4}" cy="${fy + 1.5}" rx="22" ry="4.2" fill="${mix(gnd, w.snow ? '#9aa3ad' : '#7a6248', .45)}" opacity=".85"/>`;
+  f += `<ellipse cx="${FIRE + 4}" cy="${fy + 1.5}" rx="22" ry="4.2" fill="${burning ? mix(gnd, '#ff9a4a', night ? .22 : .1) : mix(gnd, deep, .3)}" opacity=".85"/>`;
   // fire pit
   f += [-9,-6,-2,2,6,9].map((dx, i) => `<ellipse cx="${FIRE+dx}" cy="${fy + (i % 2 ? -.6 : .6)}" rx="3.2" ry="2" fill="${L('#77736b')}"/><ellipse cx="${FIRE+dx}" cy="${fy - .6}" rx="2.2" ry=".9" fill="#fff" opacity=".12"/>`).join('');
   f += `<path d="M${FIRE-8} ${fy-1}L${FIRE+7} ${fy-6}" stroke="${L('#4a3020')}" stroke-width="2.6" stroke-linecap="round"/><path d="M${FIRE+8} ${fy-1}L${FIRE-6} ${fy-6}" stroke="${L('#5a3b26')}" stroke-width="2.6" stroke-linecap="round"/>`;
@@ -526,14 +558,14 @@ function scene(d){
       + `<path d="M${kx-2.6} ${ky-6}Q${kx} ${ky-9.6} ${kx+2.6} ${ky-6}" stroke="${L('#2b2f33')}" stroke-width=".7" fill="none"/><path d="M${kx-3.4} ${ky-3.6}l-2.6 -2" stroke="${L('#3c4247')}" stroke-width="1.1" stroke-linecap="round"/><path d="M${kx-1.4} ${ky-5}q1.4 -.8 2.4 0" stroke="#fff" stroke-width=".5" opacity=".25" fill="none"/>`
       + (burning ? `<path class="steam" d="M${kx-6.4} ${ky-6.4}q-1.4 -2 0 -4" stroke="#fff" stroke-width=".7" fill="none" opacity=".55"/>` : ''); }
   // grass
-  if (!w.snow) { const gc = mix(gnd, '#ffffff', night ? .08 : .25), gc2 = mix(gnd, '#000000', .2), gsa = clamp(w.wind/2.2, 2, 22), gsd = clamp(2.6 - w.wind/20, .45, 2.6);
+  if (!w.snow) { const gc = mix(gnd, deep, .45), gc2 = deep, gsa = clamp(w.wind/2.2, 2, 22), gsd = clamp(2.6 - w.wind/20, .45, 2.6);
     let tufts = '';
     for (let i=0;i<48;i++){ const x = r(rnd()*400), y = gy(x) + 2 + rnd()*12; if (Math.abs(x - FIRE) < 14 || (x > 196 && x < 268 && y < gy(x) + 5)) continue;
       tufts += `<path d="M${x} ${y.toFixed(1)}q-1 -6 -3 -9M${x} ${y.toFixed(1)}q1 -7 2 -11M${x} ${y.toFixed(1)}q2 -4 5 -6" stroke="${i % 3 ? gc : gc2}" stroke-width="1.3" fill="none" stroke-linecap="round"/>`; }
     // wildflowers when it is warm enough
     if (o.tier !== 'cold' && o.tier !== 'frigid') { const fc = ['#f2d14b', '#e8e8f0', '#c98ad6', '#f08a5d'];
       for (let i = 0; i < 26; i++) { const x = r(rnd()*400), y = gy(x) + 3 + rnd()*14; if (Math.abs(x - FIRE) < 24 || (x > 192 && x < 272) || (x > 300 && x < 372)) continue;
-        tufts += `<path d="M${x} ${y.toFixed(1)}v-4" stroke="${gc2}" stroke-width=".7"/><circle cx="${x}" cy="${(y - 4.4).toFixed(1)}" r="1.3" fill="${L(fc[i % 4])}"/>`; } }
+        tufts += `<path d="M${x} ${y.toFixed(1)}v-4" stroke="${gc2}" stroke-width=".7"/><circle cx="${x}" cy="${(y - 4.4).toFixed(1)}" r="1.3" fill="${tint(fc[i % 4], .5)}"/>`; } }
     f += `<g class="sway" style="--sa:${gsa.toFixed(1)}deg;--sd:${gsd.toFixed(2)}s">${tufts}</g>`; }
   // pebbles and pinecones scattered on the ground
   for (let i = 0; i < 18; i++) { const x = r(rnd()*400), y = gy(x) + 4 + rnd()*12; if (x > 196 && x < 268 && y < gy(x) + 6) continue;
@@ -542,7 +574,7 @@ function scene(d){
   if (w.rain) f += `<ellipse cx="318" cy="${(gy(318)+13).toFixed(1)}" rx="${r(16 + w.rain*24)}" ry="3" fill="${mix(s2,'#ffffff',.3)}" opacity=".32"/>`;
   // the hiker
   f += shadow(FX + 6, gy(FX) + 6.5, 22);
-  f += `<g transform="translate(${FX} ${(gy(FX)+6).toFixed(1)}) scale(${FK}) translate(-300 -253)">${person(o, w, L)}</g>`;
+  f += `<g transform="translate(${FX} ${(gy(FX)+6).toFixed(1)}) scale(${FK}) translate(-300 -253)">${rim(person(o, w, L), FX, gy(FX) - 50, 1.3)}</g>`;
   // flames and their glow sit on top so they stay bright
   if (burning) {
     const lean = clamp(w.wind * 1.2, 0, 34), gs = night ? 1 : .55;
@@ -558,7 +590,7 @@ function scene(d){
       + `<canvas class="fx" id="fxBack"></canvas>`
       + `<svg class="scene" viewBox="0 0 ${W} ${H}" preserveAspectRatio="xMaxYMax slice" role="img" aria-label="${esc(label)}">${f}</svg>`
       + `<canvas class="fx" id="fxFront"></canvas><div class="fade"></div>`,
-    cloudCol: (() => { const cc = night ? '#3c4660' : w.phase === 'day' ? '#ffffff' : '#f1d3cf';
+    cloudCol: (() => { const cc = night ? '#3c4660' : w.phase === 'day' ? mix('#ffffff', s2, .25) : mix('#f1d3cf', s2, .3);
       const dk = Math.max(w.rain, w.snow*.4) * .7 + (w.storm ? .25 : 0) + (w.cloud > 90 ? .1 : 0);
       return mix(cc, night ? '#1c2233' : '#5a6372', dk); })()};
 }
@@ -610,7 +642,8 @@ function startFx(sc){
     for (const c of S.clouds) {
       c.x += c.v * gk * dt; if (c.x - 60*c.k > 400) c.x = S.vx0 - 70*c.k - R()*40;
       B.fillStyle = sc.cloudCol; cloudPath(B, c); B.fill();
-      B.fillStyle = `rgba(0,0,0,${c.shade})`; B.beginPath(); B.rect(c.x - 32*c.k, c.y + 2*c.k, 88*c.k, 9*c.k); B.fill();
+      // a darker underside, kept inside the cloud's own outline
+      B.save(); cloudPath(B, c); B.clip(); B.fillStyle = `rgba(0,0,0,${(c.shade * 1.6).toFixed(2)})`; B.fillRect(c.x - 40*c.k, c.y + 1*c.k, 110*c.k, 14*c.k); B.restore();
       // cloud shadows sliding across the ground on sunny days
       if (day && w.cloud < 90) { F.fillStyle = 'rgba(0,0,0,.07)'; F.beginPath(); F.ellipse(c.x + 10*c.k + 30, 262 + c.y*.25, 46*c.k, 9*c.k, 0, 0, 6.283); F.fill(); }
     }
@@ -742,9 +775,11 @@ function render(){
       <div class="cond">${esc(word)}</div>
       <div class="sub">↑ ${r(dl.temperature_2m_max[0])}° / ↓ ${r(dl.temperature_2m_min[0])}°<br>Feels like ${r(c.apparent_temperature)}°</div></div>
     </section>
-    ${precipNote(d)}
+    <div class="cols"><div>
     <section class="card"><h2>Next 24 hours</h2><div class="hours" tabindex="0" aria-label="Hourly forecast">${hours}</div></section>
     <section class="card"><h2>10-day forecast · tap a day for its hours</h2><div class="days">${days}</div></section>
+    </div><div>
+    ${precipNote(d)}
     <div class="tiles">
       ${tile('wind', 'Wind', `<div class="v">${r(c.wind_speed_10m)} <small style="font-size:16px">${sp()}</small></div><div class="d"><span class="arrow" style="transform:rotate(${c.wind_direction_10m+180}deg)">↑</span> From the ${compass(c.wind_direction_10m)} · gusts ${r(c.wind_gusts_10m)}</div>`)}
       ${tile('humidity', 'Humidity', `<div class="v">${r(c.relative_humidity_2m)}%</div><div class="d">Dew point ${r(d.hourly.dew_point_2m[d._h])}°</div>`)}
@@ -752,7 +787,7 @@ function render(){
       ${tile('aqi', 'Air quality', aqi == null ? '<div class="v">—</div><div class="d">Not available here</div>' : `<div class="v">${r(aqi)}</div><div class="meter"><em style="left:${Math.min(100, aqi/300*100).toFixed(0)}%"></em></div><div class="d">${aqiWord(aqi)}</div>`)}
       ${tile('sun', 'Sunrise', `<div class="v">${hm(dl.sunrise[0])}</div><div class="d">Sunset ${hm(dl.sunset[0])}</div>`)}
       ${tile('precip', 'Precipitation', `<div class="v">${precipToday.toFixed(unit === 'F' ? 2 : 1)} <small style="font-size:16px">${pu()}</small></div><div class="d">Expected today · pressure ${press}</div>`)}
-    </div>
+    </div></div></div>
     <div class="foot">Updated ${esc(d._at)} · Weather data by <a href="https://open-meteo.com/" target="_blank" rel="noopener">Open-Meteo</a></div>`;
   startFx(sc);
 }
