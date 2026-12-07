@@ -26,25 +26,25 @@ html,body{margin:0;min-height:100%}
 body{background:var(--bg);color:var(--ink);font:16px/1.45 Outfit,system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;overflow-x:clip;-webkit-tap-highlight-color:transparent;transition:background-color .6s}
 button,input{font:inherit;color:inherit}
 button{background:none;border:0;cursor:pointer;padding:0}
-.wrap{max-width:720px;margin:0 auto;padding:0 max(16px,env(safe-area-inset-left)) calc(24px + env(safe-area-inset-bottom))}
-.bar{display:flex;align-items:center;gap:6px;padding-top:calc(10px + env(safe-area-inset-top));position:relative;z-index:2}
+.wrap{max-width:720px;margin:0 auto;padding:0 max(16px,var(--sa-left,env(safe-area-inset-left))) calc(24px + var(--sa-bottom,env(safe-area-inset-bottom)))}
+.bar{display:flex;align-items:center;gap:6px;padding-top:calc(10px + var(--sa-top,env(safe-area-inset-top)));position:relative;z-index:2}
 .place{flex:1;display:flex;align-items:center;gap:6px;min-height:44px;padding:0 6px;border-radius:12px;text-align:left;font-size:19px;font-weight:500;text-shadow:0 1px 10px rgba(0,0,0,.3)}
 .place span{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 .iconbtn{width:44px;height:44px;border-radius:12px;display:grid;place-items:center;font-weight:500}
 .iconbtn:hover,.place:hover{background:rgba(255,255,255,.14)}
 :focus-visible{outline:2px solid #fff;outline-offset:2px}
-.hero{position:relative;height:clamp(390px,62vh,540px);margin:calc(-54px - env(safe-area-inset-top)) calc(-1*max(16px,env(safe-area-inset-left))) 0;overflow:hidden}
+.hero{position:relative;height:clamp(390px,62vh,540px);margin:calc(-54px - var(--sa-top,env(safe-area-inset-top))) calc(-1*max(16px,var(--sa-left,env(safe-area-inset-left)))) 0;overflow:hidden}
 .hero svg.scene,.hero canvas.fx{position:absolute;inset:0;width:100%;height:100%}
 .hero canvas.fx{pointer-events:none}
 .hero .fade{position:absolute;left:0;right:0;bottom:-1px;height:20%;background:linear-gradient(rgba(0,0,0,0),var(--bg));pointer-events:none}
-.now{position:absolute;left:max(20px,env(safe-area-inset-left));right:20px;top:calc(66px + env(safe-area-inset-top));text-shadow:0 1px 14px rgba(0,0,0,.35)}
+.now{position:absolute;left:max(20px,var(--sa-left,env(safe-area-inset-left)));right:20px;top:calc(66px + var(--sa-top,env(safe-area-inset-top)));text-shadow:0 1px 14px rgba(0,0,0,.35)}
 .temp{font-size:clamp(84px,24vw,124px);font-weight:300;line-height:.9;letter-spacing:-.04em}
 .temp sup{font-size:.4em;vertical-align:.95em;margin-left:2px}
 .cond{font-size:22px;font-weight:500;margin-top:6px}
 .sub{color:rgba(255,255,255,.92)}
 /* scene preview: try any weather, time, wind and temperature in the camp scene */
-.pvbtn{position:absolute;right:max(14px,env(safe-area-inset-right));bottom:22%;z-index:1;padding:8px 14px;border-radius:999px;background:rgba(0,0,0,.32);font-size:14px;font-weight:500;backdrop-filter:blur(6px);-webkit-backdrop-filter:blur(6px)}
-.pv{position:fixed;left:0;right:0;bottom:0;z-index:20;margin:0 auto;max-width:560px;padding:12px 16px calc(14px + env(safe-area-inset-bottom));background:rgba(8,12,22,.9);backdrop-filter:blur(12px);-webkit-backdrop-filter:blur(12px);border-radius:20px 20px 0 0;box-shadow:0 -8px 30px rgba(0,0,0,.35)}
+.pvbtn{position:absolute;right:max(14px,var(--sa-right,env(safe-area-inset-right)));bottom:22%;z-index:1;padding:8px 14px;border-radius:999px;background:rgba(0,0,0,.32);font-size:14px;font-weight:500;backdrop-filter:blur(6px);-webkit-backdrop-filter:blur(6px)}
+.pv{position:fixed;left:0;right:0;bottom:0;z-index:20;margin:0 auto;max-width:560px;padding:12px 16px calc(14px + var(--sa-bottom,env(safe-area-inset-bottom)));background:rgba(8,12,22,.9);backdrop-filter:blur(12px);-webkit-backdrop-filter:blur(12px);border-radius:20px 20px 0 0;box-shadow:0 -8px 30px rgba(0,0,0,.35)}
 .pv[hidden]{display:none}
 .pvh{display:flex;align-items:center;justify-content:space-between;margin-bottom:8px}
 .pvh button{padding:6px 14px;border-radius:999px;background:#fff;color:#111;font-weight:500;font-size:14px}
@@ -95,7 +95,7 @@ h2{font-size:14px;font-weight:500;color:var(--soft);margin:0 0 8px}
 .msg button{margin-top:14px;background:#fff;color:#183667;padding:12px 20px;border-radius:999px;font-weight:500}
 .sheet{position:fixed;inset:0;z-index:9;background:rgba(5,10,25,.6);display:none;align-items:flex-end;justify-content:center}
 .sheet.open{display:flex}
-.panel{background:color-mix(in srgb,var(--bg) 70%,#050a18);width:min(720px,100%);max-height:90%;overflow:auto;border-radius:22px 22px 0 0;padding:14px max(16px,env(safe-area-inset-left)) calc(20px + env(safe-area-inset-bottom));overscroll-behavior:contain}
+.panel{background:color-mix(in srgb,var(--bg) 70%,#050a18);width:min(720px,100%);max-height:90%;overflow:auto;border-radius:22px 22px 0 0;padding:14px max(16px,var(--sa-left,env(safe-area-inset-left))) calc(20px + var(--sa-bottom,env(safe-area-inset-bottom)));overscroll-behavior:contain}
 .panel h3{margin:2px 0 10px;font-size:20px;font-weight:500;display:flex;justify-content:space-between;align-items:center;gap:8px}
 .search{width:100%;font-size:16px;padding:12px 14px;border-radius:12px;border:1px solid rgba(255,255,255,.3);background:rgba(255,255,255,.08)}
 .search::placeholder{color:rgba(255,255,255,.6)}
@@ -246,6 +246,13 @@ let cur = store.get('cur', 0);
 let unit = store.get('unit', 'F');
 let data = null, loading = false;
 const reduced = matchMedia('(prefers-reduced-motion: reduce)').matches;
+// inside the Android app: it passes the status and navigation bar sizes (the page draws under them), follows the
+// place on screen for its home-screen widget, and asks the page to close sheets on the back button
+const app = window.WxApp || null;
+window.__wxInsets = (t, rt, b, l) => { const s = document.documentElement.style; s.setProperty('--sa-top', t + 'px'); s.setProperty('--sa-right', rt + 'px'); s.setProperty('--sa-bottom', b + 'px'); s.setProperty('--sa-left', l + 'px'); };
+if (app) try { window.__wxInsets(...JSON.parse(app.insets())); } catch {}
+let told = '';
+const tellApp = p => { if (!app || !p) return; const k = [p.name, p.lat, p.lon, unit].join('|'); if (k === told) return; told = k; try { app.setPlace(String(p.name), +p.lat, +p.lon, unit); } catch {} };
 
 const WMO = {0:['Clear','clear'],1:['Mostly clear','clear'],2:['Partly cloudy','partly'],3:['Cloudy','cloudy'],45:['Fog','fog'],48:['Freezing fog','fog'],
   51:['Light drizzle','rain'],53:['Drizzle','rain'],55:['Heavy drizzle','rain'],56:['Freezing drizzle','rain'],57:['Freezing drizzle','rain'],
@@ -1251,7 +1258,7 @@ function precipNote(d){
 function render(){
   const d = data, p = places[cur];
   if (!p) { stopFx(); setBg('#183667'); $('#app').innerHTML = `<div class="msg" style="padding-top:120px">No place picked yet.<br><button id="pickBtn">Pick a place</button></div>`; $('#pickBtn').onclick = openSheet; return; }
-  $('#placeName').textContent = p.name;
+  $('#placeName').textContent = p.name; tellApp(p);
   $('#unitBtn').textContent = unit === 'F' ? '°F' : '°C';
   if (!d) { stopFx(); $('#app').innerHTML = `<div class="msg" style="padding-top:120px">${loading ? 'Loading the forecast…' : 'Couldn’t load the forecast.<br><button id="retryBtn">Try again</button>'}</div>`; if (!loading) $('#retryBtn').onclick = () => load(true); return; }
   const c = d.current, [word] = wmo(c.weather_code), dl = d.daily;
@@ -1507,6 +1514,7 @@ async function load(force){
     const t = new Date(); w._ms = t.getTime();
     w._at = String(t.getHours()).padStart(2,'0') + String(t.getMinutes()).padStart(2,'0');
     data = w; store.set(key, w);
+    if (app) try { app.refresh(); } catch {}   // the widget picks up the fresh forecast too
   } catch (e) { /* keep whatever we had */ }
   loading = false; $('#refIc').classList.remove('spin'); render();
 }
@@ -1618,6 +1626,9 @@ $('#pvM').oninput = e => { demo.mp = +e.target.value % 1; pvShow(); };
 $('#pvS').onchange = e => { demo.season = e.target.value; pvShow(); };
 $('#pvO').onchange = e => { demo.occ = e.target.value; pvShow(); };
 $('#pvDone').onclick = closePv;
+// the Android back button: close whatever is open on top first; false means nothing was, so the app can go to the background
+window.__wxBack = () => { if ($('#daySheet').classList.contains('open')) { closeDay(); return true; } if ($('#sheet').classList.contains('open')) { closeSheet(); return true; }
+  if (!pv.hidden) { closePv(); return true; } return false; };
 
 // test hooks for checking the scene: __wxDemo(weatherCode, feelsLike, 'HH:MM', windSpeed, cloudCover, gusts)
 window.__wxDemo = (code, fl, time, ws, cloud, gust) => { if (!data) return; const c = data.current; c.weather_code = code; c.apparent_temperature = fl;
