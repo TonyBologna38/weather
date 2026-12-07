@@ -1317,24 +1317,37 @@ function drawChart(){
   for (const l of ch.lines.slice().reverse()) g += `<path d="${l.arr.map((v,j) => `${j ? 'L' : 'M'}${x(j).toFixed(1)} ${y(v).toFixed(1)}`).join('')}" stroke="${l.color}" stroke-width="${l.w ?? 2.4}" ${l.dash ? `stroke-dasharray="${l.dash}"` : ''} fill="none" stroke-linejoin="round" opacity="${l.op ?? 1}"/>`;
   s.innerHTML = g;
 }
-// the slider: shows while a finger is down and fades away when it lifts
+// the slider: it rests on the current time and always shows. Touch and it jumps to your finger and follows it;
+// let go and it glides back to now. (Charts with no "now" in them, like a future day, fade it out as before.)
 function bindScrub(){
   const wrap = $('#dwrap'), sc = $('#scrub'); if (!wrap || !chart) return;
   const ch = chart, tip = sc.querySelector('.tip'), sl = sc.querySelector('.sl');
   const dots = ch.lines.map(l => { const e = document.createElement('i'); e.className = 'dot'; e.style.background = l.dotColor || l.color; sc.insertBefore(e, tip); return e; });
-  let lastHour = -1;
-  function show(j){
+  const rest = ch.restJ != null && ch.restJ >= 0 && ch.restJ <= ch.n - 1 ? ch.restJ : null;
+  let lastHour = -1, curJ = rest ?? 0, anim = 0, down = false;
+  function show(j, buzz = true){
+    curJ = j;
     const X = ch.x(j);
     sl.style.left = X + 'px';
     ch.lines.forEach((l, i) => { dots[i].style.left = X + 'px'; dots[i].style.top = ch.y(at(l.arr, j)) + 'px'; });
     tip.innerHTML = ch.tip(j);
     const half = tip.offsetWidth / 2; tip.style.left = clamp(X, half, ch.W - half) + 'px';
-    const hr = Math.round(j); if (hr !== lastHour) { if (lastHour >= 0 && navigator.vibrate) try { navigator.vibrate(4); } catch {} lastHour = hr; }
+    const hr = Math.round(j); if (hr !== lastHour) { if (buzz && lastHour >= 0 && navigator.vibrate) try { navigator.vibrate(4); } catch {} lastHour = hr; }
   }
+  // glide back to now, easing out
+  function home(){
+    cancelAnimationFrame(anim); if (rest == null) return;
+    const from = curJ, t0 = performance.now(), dur = reduced ? 0 : clamp(Math.abs(from - rest) * 40, 220, 650);
+    const step = now => { const q = dur ? clamp((now - t0) / dur, 0, 1) : 1, e = 1 - (1 - q) ** 3;
+      show(from + (rest - from) * e, false); if (q < 1) anim = requestAnimationFrame(step); };
+    anim = requestAnimationFrame(step);
+  }
+  ch.rest = () => { if (!down) { cancelAnimationFrame(anim); if (rest != null) show(rest, false); } };   // keep it in place when the chart is redrawn
+  if (rest != null) { sc.classList.add('on', 'rest'); show(rest, false); }
   const jFrom = e => { const b = wrap.getBoundingClientRect(); return clamp((e.clientX - b.left - ch.L) / (ch.W - ch.L - ch.R) * (ch.n - 1), 0, ch.n - 1); };
-  wrap.onpointerdown = e => { try { wrap.setPointerCapture(e.pointerId); } catch {} lastHour = -1; sc.classList.add('on'); show(jFrom(e)); };
-  wrap.onpointermove = e => { if (sc.classList.contains('on') && (e.buttons || e.pointerType === 'touch')) show(jFrom(e)); };
-  const release = () => sc.classList.remove('on');
+  wrap.onpointerdown = e => { try { wrap.setPointerCapture(e.pointerId); } catch {} cancelAnimationFrame(anim); down = true; lastHour = -1; sc.classList.add('on'); sc.classList.remove('rest'); show(jFrom(e)); };
+  wrap.onpointermove = e => { if (down && (e.buttons || e.pointerType === 'touch')) show(jFrom(e)); };
+  const release = () => { if (!down) return; down = false; if (rest == null) sc.classList.remove('on'); else { sc.classList.add('rest'); home(); } };
   wrap.onpointerup = release; wrap.onpointercancel = release; wrap.onlostpointercapture = release;
 }
 function openPanel(title, html, ch){
@@ -1343,7 +1356,7 @@ function openPanel(title, html, ch){
   chart = ch || null;
   if (chart) requestAnimationFrame(() => { drawChart(); bindScrub(); });
 }
-const dayRO = new ResizeObserver(() => { if ($('#daySheet').classList.contains('open') && chart) drawChart(); });
+const dayRO = new ResizeObserver(() => { if ($('#daySheet').classList.contains('open') && chart) { drawChart(); chart.rest?.(); } });
 dayRO.observe($('#daySheet .panel'));
 
 /* ---------- one day, hour by hour ---------- */
@@ -1374,7 +1387,7 @@ function openDay(i){
     <div class="hrow head"><span>Time</span><span></span><span>Temp</span><span>Feels</span><span>Rain</span></div>
     ${rows}`,
     {n: idx.length, unit: '°', lines: [{arr: t, color: '#ffb347', w: 2.6}, {arr: f, color: '#ffffff', w: 1.8, dash: '4 3', op: .85, dotColor: '#0b1430'}],
-     bars: {arr: pp, max: 100, color: '#8fd3ff'}, tick: j => hh(H.time[idx[j]]),
+     bars: {arr: pp, max: 100, color: '#8fd3ff'}, tick: j => hh(H.time[idx[j]]), restJ: i === 0 ? mins(d.current.time) / 60 : null,
      tip: j => `${clock(j * 60)} &nbsp;${r(at(t, j))}° <span>· feels ${r(at(f, j))}°${at(pp, j) >= 5 ? ' · rain ' + r(at(pp, j)) + '%' : ''}</span>`});
 }
 
