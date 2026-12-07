@@ -219,10 +219,11 @@ const ICON = {clear:['sun','moon'],partly:['pday','pnight'],cloudy:['cloud','clo
 const icon = (code, day=1) => `<svg class="ic" role="img" aria-label="${esc(wmo(code)[0])}"><use href="#i-${ICON[wmo(code)[1]][day ? 0 : 1]}"/></svg>`;
 
 // times come back in the place's own local time as "YYYY-MM-DDTHH:MM"
-const hh = t => { const h = +t.slice(11,13); return (h % 12 || 12) + (h < 12 ? ' AM' : ' PM'); };
-const hm = t => { const h = +t.slice(11,13); return (h % 12 || 12) + ':' + t.slice(14,16) + (h < 12 ? ' AM' : ' PM'); };
+// 24-hour (military) time: 0600, 1430, 0000
+const hh = t => t.slice(11,13) + '00';
+const hm = t => t.slice(11,13) + t.slice(14,16);
 const mins = t => +t.slice(11,13) * 60 + +t.slice(14,16);
-const clock = m => { m = ((Math.round(m / 5) * 5) % 1440 + 1440) % 1440; const h = Math.floor(m / 60), mm = String(m % 60).padStart(2,'0'); return (h % 12 || 12) + ':' + mm + (h < 12 ? ' AM' : ' PM'); };
+const clock = m => { m = ((Math.round(m / 5) * 5) % 1440 + 1440) % 1440; return String(Math.floor(m / 60)).padStart(2,'0') + String(m % 60).padStart(2,'0'); };
 const DOW = ['Sun','Mon','Tue','Wed','Thu','Fri','Sat'];
 const utcDay = d => new Date(Date.UTC(+d.slice(0,4), +d.slice(5,7)-1, +d.slice(8,10)));
 const dow = d => DOW[utcDay(d).getUTCDay()];
@@ -280,85 +281,94 @@ function outfit(w){
   return o;
 }
 
-// the hiker: drawn facing left toward the fire, feet at (300,253); L() dims colours for the light
+// the hiker: sitting on a log by the fire, facing left, ground at y 253; L() dims colours for the light.
+// No face on purpose: just hair, a head and the clothes.
 function person(o, w, L){
   const skin = L('#e9b996'), skinS = L('#c98d6b'), hair = L('#6b4226'), hairHi = L('#9a6a3e'), hairD = L('#47291a');
   const top = L(o.top), topD = L(mix(o.top, '#000000', .28)), topH = L(mix(o.top, '#ffffff', .2));
-  const pants = L(o.shorts ? '#8b7d62' : o.pants), pantsD = L(mix(o.shorts ? '#8b7d62' : o.pants, '#000000', .25));
-  const boot = L(o.boots ? '#5a3b26' : '#6d6a64'), sole = L('#2a211b'), pack = L('#7a5638'), packD = L('#5a3e28'), strap = L('#2b2b2b');
+  const pc = o.shorts ? '#8b7d62' : o.pants, pants = L(pc), pantsD = L(mix(pc, '#000000', .25));
+  const bootC = o.boots ? '#5a3b26' : '#6d6a64', boot = L(bootC), bootD = L(mix(bootC, '#000000', .2)), sole = L('#2a211b');
   const glove = L('#2f2f2f'), hand = o.gloves ? glove : skin;
   const flut = o.windy ? ` class="flut" style="--fd:${clamp(.9 - w.wind/55, .2, .7).toFixed(2)}s"` : ' class="swing"';
-  const len = o.len, hl = 289 - (len - 192) * .18, hr = 313 + (len - 192) * .18;
   let s = '';
-  // backpack (behind the body), with rain cover when wet
-  s += `<path d="M309 154Q324 151 327 160L328 205Q327 211 318 211L310 209Z" fill="${pack}"/><path d="M309 152Q322 146 328 156L327 163L309 160Z" fill="${packD}"/>`
-    + `<rect x="310" y="207" width="20" height="9" rx="4.5" fill="${L('#3f6e6a')}"/><path d="M312 209h16" stroke="${L('#2f524f')}" stroke-width="1"/>`;
-  if (!o.packCover && (o.tier === 'hot' || o.tier === 'warm')) s += `<rect x="325" y="176" width="5" height="14" rx="2" fill="${L('#5b8fb0')}"/>`;
-  if (o.packCover) s += `<path d="M307 150Q324 145 330 157L331 209Q329 215 318 214L308 211Z" fill="${L('#55613a')}"/><path d="M308 211Q318 215 331 209" stroke="${L('#2f3620')}" stroke-width="1.4" fill="none"/><path d="M314 160q6 18 2 44" stroke="${L('#6b784a')}" stroke-width="1" fill="none" opacity=".7"/>`;
-  // back leg and boot
-  s += `<path d="M302 194L311 194L313 222L311 246L304 246L303 222Z" fill="${pantsD}"/>`;
-  if (o.shorts) s += `<path d="M303.5 214L311.5 214L312 222L310.5 246L304.5 246L303.5 222Z" fill="${skinS}"/>`;
-  s += `<path d="M303 241h10v7q0 4-4 4h-11q-2 0-1-3q1-3 4-4z" fill="${L(mix(o.boots ? '#5a3b26' : '#6d6a64','#000000',.2))}"/><rect x="297" y="250.5" width="16" height="2.5" rx="1.2" fill="${sole}"/>`;
-  // front leg and boot
-  s += `<path d="M290 194L301 194L300 222L297 246L289 246L290 222Z" fill="${pants}"/><path d="M296 194L301 194L300 222L297 246L294 246L296 222Z" fill="#000" opacity=".1"/>`;
-  if (o.shorts) s += `<path d="M290.5 214L300.5 214L300 222L297 246L289.5 246L290.5 222Z" fill="${skin}"/><path d="M290.4 214h10" stroke="${pantsD}" stroke-width="1.4"/>`;
-  else s += `<ellipse cx="295" cy="221" rx="4" ry="5" fill="#000" opacity=".08"/>`;
-  if (o.gaiters) s += `<path d="M288.6 230L298.4 230L297.4 245L288.4 245Z" fill="${L('#2e3236')}"/><path d="M302.6 230L312.6 230L311.6 245L303.4 245Z" fill="${L('#25292c')}"/>`;
-  s += `<path d="M287 241h12v7q0 4-4 4h-11q-2 0-1-3q1-3 4-4z" fill="${boot}"/><rect x="281" y="250.5" width="18" height="2.5" rx="1.2" fill="${sole}"/>`;
-  if (o.boots) s += `<path d="M290 243l4 -1M289.4 245.4l4.4 -1" stroke="${L('#d8c9a8')}" stroke-width=".7"/>`;
-  // torso
-  s += `<path d="M290 158Q288 152 295 151L308 151Q314 152 313 160L311 192L${hr.toFixed(1)} ${len}L${hl.toFixed(1)} ${len}L291 192Z" fill="${top}"/>`;
-  s += `<path d="M290 160Q289 176 291 192L${hl.toFixed(1)} ${len}L${(hl+6).toFixed(1)} ${len}L296.5 192Q294.5 176 295.5 160Z" fill="#000" opacity=".14"/>`;
-  s += `<path d="M297 152q8 -1.5 12.5 2l-1 3q-5 -2.5 -10.5 -2z" fill="#fff" opacity=".16"/>`;
-  if (o.puffy) s += [166,178,190,202].filter(y => y < len - 2).map(y => `<path d="M290 ${y}q11 2.4 22 0" stroke="${topD}" stroke-width="1.3" fill="none"/>`).join('');
-  if (o.tier !== 'hot' && o.tier !== 'warm') s += `<path d="M298 153V${len - 1}" stroke="${topD}" stroke-width=".8"/>`;
-  if (o.tier === 'mild') s += `<path d="M293 153q5 3 10 0" stroke="${topH}" stroke-width="1.4" fill="none"/>`;
-  if (o.sheen) s += `<path d="M303 160l1.5 9M306.5 172l1 7M293 175l-.6 6" stroke="#fff" stroke-width=".9" opacity=".3" stroke-linecap="round"/>`;
-  // shoulder strap and hip belt of the pack
-  s += `<path d="M306.5 152.5Q301 168 298.5 189" stroke="${strap}" stroke-width="3" fill="none" stroke-linecap="round"/><rect x="289.5" y="189.5" width="23" height="4.5" rx="2" fill="${strap}"/><rect x="293" y="189.2" width="5" height="5" rx="1" fill="${L('#8c8c8c')}"/>`;
-  // neck and buff
-  s += `<path d="M297 144L304 144L305 153L297 153Z" fill="${skin}"/><path d="M297 147L305 147L305 150L297 151Z" fill="#000" opacity=".12"/>`;
-  if (o.buff) s += `<path d="M295 145.5h12.5v8.5q-6 2 -12.5 0z" fill="${L('#a64b3c')}"/><path d="M296 149h11M296 151.6h11" stroke="${L('#7f3529')}" stroke-width=".7"/>`;
-  // hood behind the head (rain)
-  if (o.hood) s += `<path d="M288.6 137Q288 118.5 301.2 117.6Q315.4 118 315.6 134Q315.6 146 309.4 152L305.6 147.6Q308.2 140 306 132.4Q302 126.4 294.4 128.4Q291.2 131.4 291.2 137.6Z" fill="${topD}"/>`;
-  // ponytail (behind the head, swings or streams in the wind)
+  // her pack, off her back and propped against the end of the log
+  const pack = L('#7a5638'), packD = L('#5a3e28');
+  s += `<ellipse cx="345" cy="253" rx="13" ry="1.8" fill="#000" opacity=".22"/>`
+    + `<path d="M334 223Q336 214 344 214L350 215Q355 217 354 226L353 250Q352 253 346 253L337 253Q333 253 333 249Z" fill="${pack}"/>`
+    + `<path d="M347 215Q354 217 353.6 226L352.6 250Q352 253 347 253Z" fill="#000" opacity=".16"/>`
+    + `<path d="M333.4 229Q343 226 354 229L353.8 234Q343 231 333.2 234Z" fill="${packD}"/>`
+    + `<path d="M337 216.5q7 -7 14 0" stroke="${L('#2b2b2b')}" stroke-width="1.8" fill="none"/>`
+    + `<rect x="336.5" y="238" width="13" height="11" rx="2.4" fill="${packD}"/><path d="M337 241h12" stroke="${L('#2b2b2b')}" stroke-width=".8"/>`;
+  if (!o.packCover && (o.tier === 'hot' || o.tier === 'warm')) s += `<rect x="351.4" y="232" width="5" height="14" rx="2" fill="${L('#5b8fb0')}"/>`;
+  if (o.packCover) s += `<path d="M331.6 222Q334 211 344 211L351 212Q357 215 356 226L355 251Q354 254.4 346 254.4L336 254.4Q331 254.4 331 250Z" fill="${L('#55613a')}"/>`
+    + `<path d="M331.6 250Q343 256 355 250" stroke="${L('#2f3620')}" stroke-width="1.4" fill="none"/><path d="M340 216q5 16 2 34" stroke="${L('#6b784a')}" stroke-width="1" fill="none" opacity=".7"/>`;
+  // the log she sits on
+  const bark = L('#5e4330'), barkD = L('#3f2d1d');
+  s += `<ellipse cx="314" cy="253" rx="22" ry="2" fill="#000" opacity=".25"/>`
+    + `<rect x="294" y="233" width="40" height="20" rx="9" fill="${bark}"/>`
+    + `<path d="M298 247h34" stroke="#000" stroke-width="5" opacity=".14" stroke-linecap="round"/>`
+    + `<path d="M302 236h26" stroke="#fff" stroke-width="1.2" opacity=".13" stroke-linecap="round"/>`
+    + `<path d="M305 241h8M318 239h9M322 245h6M309 249h7" stroke="${barkD}" stroke-width=".9" stroke-linecap="round"/>`
+    + `<ellipse cx="300.5" cy="243" rx="5" ry="9.6" fill="${L('#c9a57a')}"/><ellipse cx="300.5" cy="243" rx="3" ry="6" fill="none" stroke="${L('#a8845c')}" stroke-width=".7"/><circle cx="300.5" cy="243" r=".9" fill="${L('#a8845c')}"/>`;
+  if (w.snow) s += `<path d="M296 234.6Q314 230 332 234.6Q314 233 296 236Z" fill="#fff" opacity=".9"/>`;
+  // back leg: knee up, boot planted
+  s += `<path d="M315 231L287 219" stroke="${pantsD}" stroke-width="10.4" stroke-linecap="round"/>`;
+  s += o.shorts ? `<path d="M302.4 225.6L287 219L286 243" stroke="${skinS}" stroke-width="8" stroke-linecap="round" stroke-linejoin="round" fill="none"/>`
+    : `<path d="M287 219L286 243" stroke="${pantsD}" stroke-width="8.6" stroke-linecap="round"/>`;
+  if (o.gaiters) s += `<path d="M286.5 233L286 244" stroke="${L('#25292c')}" stroke-width="9.2"/>`;
+  s += `<path d="M281 241h10v7q0 4-4 4h-11q-2 0-1-3q1-3 4-4z" fill="${bootD}"/><rect x="275" y="250.5" width="16" height="2.5" rx="1.2" fill="${sole}"/>`;
+  // front leg
+  s += `<path d="M313 232L281 221" stroke="${pants}" stroke-width="11.4" stroke-linecap="round"/>`;
+  if (o.shorts) s += `<path d="M298.6 227L281 221L278 243" stroke="${skin}" stroke-width="8" stroke-linecap="round" stroke-linejoin="round" fill="none"/><path d="M300.2 222.2l-3 9.4" stroke="${pantsD}" stroke-width="1.4"/>`;
+  else s += `<path d="M281 221L278 243" stroke="${pants}" stroke-width="9.2" stroke-linecap="round"/><path d="M283.4 222.4L280.6 243" stroke="#000" stroke-width="3" opacity=".1"/>`;
+  if (o.gaiters) s += `<path d="M279 232L278 244" stroke="${L('#2e3236')}" stroke-width="9.8"/>`;
+  s += `<path d="M272 241h12v7q0 4-4 4h-11q-2 0-1-3q1-3 4-4z" fill="${boot}"/><rect x="266" y="250.5" width="18" height="2.5" rx="1.2" fill="${sole}"/>`;
+  if (o.boots) s += `<path d="M275 243l4 -1M274.4 245.4l4.4 -1" stroke="${L('#d8c9a8')}" stroke-width=".7"/>`;
+  // upper body: this is the part that leans into the wind and breathes
+  let u = '';
+  const pw = o.puffy ? 1.6 : 0;
+  u += `<path d="M${303 - pw} 190Q302 184 309 184L315 184Q${321 + pw} 186 ${320 + pw} 193L${321 + pw} 227Q322 235 314 235L304 235Q${298.6 - pw} 234 ${299.6 - pw} 227Z" fill="${top}"/>`;
+  u += `<path d="M${303 - pw} 190Q${300 - pw} 210 ${299.6 - pw} 227Q${298.6 - pw} 234 304 235L307 235Q303 230 304 222Q304 205 306.6 187Z" fill="#000" opacity=".14"/>`;
+  u += `<path d="M309 185.4q7 -.6 10 4.4l-1.6 2q-3 -4 -8.6 -4z" fill="#fff" opacity=".16"/>`;
+  u += `<path d="M300 233.6Q310 236 321 232" stroke="${topD}" stroke-width="1.2" fill="none"/>`;
+  if (o.puffy) u += [196, 206, 216, 226].map(y => `<path d="M${300 - pw} ${y}q10.5 2.4 ${21 + pw*2} 0" stroke="${topD}" stroke-width="1.3" fill="none"/>`).join('');
+  if (o.tier !== 'hot' && o.tier !== 'warm') u += `<path d="M303.6 186Q302 210 302.4 234" stroke="${topD}" stroke-width=".8" fill="none"/>`;
+  if (o.tier === 'mild') u += `<path d="M302 186.6q5 3 10 0" stroke="${topH}" stroke-width="1.4" fill="none"/>`;
+  if (o.sheen) u += `<path d="M314 194l1.5 9M316.5 207l1 7M305 210l-.6 6" stroke="#fff" stroke-width=".9" stroke-linecap="round" opacity=".3"/>`;
+  // neck, hood, ponytail, head and hair, all moved up from the standing pose
+  let h = '';
+  h += `<path d="M297 144L304 144L305 153L297 153Z" fill="${skin}"/><path d="M297 147L305 147L305 150L297 151Z" fill="#000" opacity=".12"/>`;
+  if (o.buff) h += `<path d="M295 145.5h12.5v8.5q-6 2 -12.5 0z" fill="${L('#a64b3c')}"/><path d="M296 149h11M296 151.6h11" stroke="${L('#7f3529')}" stroke-width=".7"/>`;
+  if (o.hood) h += `<path d="M288.6 137Q288 118.5 301.2 117.6Q315.4 118 315.6 134Q315.6 146 309.4 152L305.6 147.6Q308.2 140 306 132.4Q302 126.4 294.4 128.4Q291.2 131.4 291.2 137.6Z" fill="${topD}"/>`;
   const pony = o.windy ? `<path d="M309 127Q323 122.5 336 127.5Q327 129.5 321.5 133Q315 134.6 309 132Z" fill="${hair}"/><path d="M312 128.4Q322 126 331 128" stroke="${hairHi}" stroke-width=".9" fill="none"/>`
     : `<path d="M309 127Q320 129 322.5 141Q323.6 152 318.4 161Q319.4 149.6 315.4 140.6Q312.4 133.6 308 131.6Z" fill="${hair}"/><path d="M313 131q6 5 6.6 16" stroke="${hairHi}" stroke-width=".9" fill="none"/>`;
-  if (!o.hood) s += `<g${flut}>${pony}</g>`;
-  else s += `<path d="M309.4 151q3.4 4 2.6 9q-2.4 -3.4 -4 -6z" fill="${hair}"/>`;
-  // head and face
-  s += `<ellipse cx="301" cy="136.4" rx="10.3" ry="11.6" fill="${skin}"/>`
-    + `<path d="M291.6 133.6Q289 138.6 290.6 140.6Q291.8 141.2 292.8 140.4Z" fill="${skin}"/>`
-    + `<path d="M292.4 145.8Q297.6 150 304 146.6Q308.4 143.6 309.6 138" stroke="${skinS}" stroke-width="1" fill="none" opacity=".55"/>`
-    + `<ellipse cx="294.8" cy="140.4" rx="2.6" ry="1.6" fill="${L('#e88f86')}" opacity=".45"/>`
-    + `<path d="M291.4 143.6q1.6 .9 3.2 .1" stroke="${L('#b8574f')}" stroke-width="1.3" stroke-linecap="round" fill="none"/>`
-    + `<ellipse cx="304.6" cy="137.6" rx="2" ry="2.8" fill="${skinS}"/><circle cx="304.8" cy="140.8" r=".8" fill="${L('#e3c27a')}"/>`;
-  if (o.shades) s += `<path d="M290.4 132.6h6.8v2.6q0 1.8 -1.8 1.8h-3.2q-1.8 0 -1.8 -1.8z" fill="#1d2026"/><path d="M297.2 133.4L304 134.8" stroke="#1d2026" stroke-width=".9"/>`;
-  else s += `<path d="M292.6 134.6q1.8 -1.6 3.6 0q-1.8 1.2 -3.6 0z" fill="#2a1d17"/><path d="M292.6 134.4l-1 -.9" stroke="#2a1d17" stroke-width=".7" stroke-linecap="round"/>`
-    + `<path d="M291.8 131q2.2 -1.4 4.8 -.4" stroke="${hairD}" stroke-width="1.1" stroke-linecap="round" fill="none"/>`;
-  // hair on the head, then whatever is on top of it
-  if (!o.hood) s += `<path d="M290.4 133Q290 122.6 300.6 122.4Q311.6 122.4 312.2 134Q312.6 142 309.6 147L307 141Q306.6 133 300 131Q295 130.6 292.4 135Z" fill="${hair}"/>`
+  if (!o.hood) h += `<g${flut}>${pony}</g>`;
+  else h += `<path d="M309.4 151q3.4 4 2.6 9q-2.4 -3.4 -4 -6z" fill="${hair}"/>`;
+  // a plain head with soft shading, no face
+  h += `<ellipse cx="301" cy="136.4" rx="10.3" ry="11.6" fill="${skin}"/>`
+    + `<path d="M301 125Q311.4 126 311.3 136.4Q311.2 146 302 148Q307.6 141 307.4 136Q307 128 301 125Z" fill="${skinS}" opacity=".45"/>`;
+  if (!o.hood) h += `<path d="M290.4 133Q290 122.6 300.6 122.4Q311.6 122.4 312.2 134Q312.6 142 309.6 147L307 141Q306.6 133 300 131Q295 130.6 292.4 135Z" fill="${hair}"/>`
     + `<path d="M290.8 133.6Q293 126 300.4 126Q296 128.6 294.6 133.4Z" fill="${hairD}" opacity=".6"/>`
     + `<path d="M296 124.8Q303 123.4 308.4 127" stroke="${hairHi}" stroke-width="1.4" fill="none" opacity=".85"/><circle cx="309.6" cy="128.4" r="1.7" fill="${L('#3a5f7a')}"/>`;
-  else s += `<path d="M291.4 131.6Q295 127.4 300 128.4Q296 129.6 293.4 134Z" fill="${hair}"/><path d="M289.2 136.4Q289.6 121 301 120.4Q313 120.8 314 133" stroke="${topH}" stroke-width="1.2" fill="none" opacity=".6"/>`;
-  if (o.beanie) s += `<path d="M289.6 132Q289.6 118.4 301 118Q313 118.4 313 131Z" fill="${L('#c9973f')}"/><path d="M289.4 128.4h23.8v4.4h-23.8z" fill="${L('#a87a2c')}"/>`
+  else h += `<path d="M291.4 131.6Q295 127.4 300 128.4Q296 129.6 293.4 134Z" fill="${hair}"/><path d="M289.2 136.4Q289.6 121 301 120.4Q313 120.8 314 133" stroke="${topH}" stroke-width="1.2" fill="none" opacity=".6"/>`;
+  if (o.beanie) h += `<path d="M289.6 132Q289.6 118.4 301 118Q313 118.4 313 131Z" fill="${L('#c9973f')}"/><path d="M289.4 128.4h23.8v4.4h-23.8z" fill="${L('#a87a2c')}"/>`
     + [294,298,302,306,310].map(x => `<path d="M${x} 120.6v7.4" stroke="${L('#b0852f')}" stroke-width=".7"/>`).join('');
-  if (o.cap) s += `<path d="M290 130Q291.6 120.4 301 120.4Q311 120.4 311.6 130Z" fill="${L('#d8d0bf')}"/><path d="M291 129L280.4 131Q283 132.6 291 131.8Z" fill="${L('#bfb6a2')}"/>`;
-  // front arm: hand on the hip belt, or holding a hot mug when it is cold
+  if (o.cap) h += `<path d="M290 130Q291.6 120.4 301 120.4Q311 120.4 311.6 130Z" fill="${L('#d8d0bf')}"/><path d="M291 129L280.4 131Q283 132.6 291 131.8Z" fill="${L('#bfb6a2')}"/>`;
+  u += `<g transform="translate(6.5 33)">${h}</g>`;
+  // near arm: hand resting on her knee, or both hands round a hot mug when it is cold
   const sleeve = o.sleeves ? top : skin;
   if (o.mug) {
-    s += `<path d="M296 158L292.6 180L287.6 173" stroke="${sleeve}" stroke-width="7" stroke-linecap="round" stroke-linejoin="round" fill="none"/><path d="M296 158L292.6 180" stroke="#000" stroke-width="2" opacity=".1" stroke-linecap="round"/>`
-      + `<rect x="281.6" y="166.4" width="6.4" height="8" rx="1.2" fill="${L('#cfc6b6')}"/><path d="M281.8 168.6q-2.4 .4 -2.2 2.6q.2 2 2.2 2" stroke="${L('#cfc6b6')}" stroke-width="1.1" fill="none"/><circle cx="287.4" cy="172.6" r="3.2" fill="${hand}"/>`
-      + `<path class="steam" d="M284 164q-1.6 -2.4 0 -4.6q1.6 -2.2 0 -4.4" stroke="#fff" stroke-width=".9" fill="none" opacity=".6"/><path class="steam" style="animation-delay:-1.2s" d="M286.6 164q-1.6 -2.4 0 -4.6" stroke="#fff" stroke-width=".9" fill="none" opacity=".6"/>`;
+    u += `<path d="M310 190L302 211L294 202" stroke="${sleeve}" stroke-width="7" stroke-linecap="round" stroke-linejoin="round" fill="none"/><path d="M310 190L302 211" stroke="#000" stroke-width="2" opacity=".1" stroke-linecap="round"/>`
+      + `<rect x="286.6" y="195.6" width="6.4" height="8" rx="1.2" fill="${L('#cfc6b6')}"/><path d="M286.8 197.8q-2.4 .4 -2.2 2.6q.2 2 2.2 2" stroke="${L('#cfc6b6')}" stroke-width="1.1" fill="none"/><circle cx="293.2" cy="201.6" r="3.2" fill="${hand}"/>`
+      + `<path class="steam" d="M289 193q-1.6 -2.4 0 -4.6q1.6 -2.2 0 -4.4" stroke="#fff" stroke-width=".9" fill="none" opacity=".6"/><path class="steam" style="animation-delay:-1.2s" d="M291.6 193q-1.6 -2.4 0 -4.6" stroke="#fff" stroke-width=".9" fill="none" opacity=".6"/>`;
   } else {
-    const fore = o.sleeves ? top : skin;
-    s += `<path d="M296 158L291.6 180" stroke="${o.sleeves ? top : top}" stroke-width="7.4" stroke-linecap="round" fill="none"/><path d="M291.6 180L297 190" stroke="${fore}" stroke-width="6.2" stroke-linecap="round" fill="none"/>`
-      + (o.sleeves ? '' : `<path d="M296 158L293.6 168" stroke="${top}" stroke-width="7.8" stroke-linecap="round"/>`)
-      + `<path d="M296 158L291.6 180" stroke="#000" stroke-width="2" opacity=".1" stroke-linecap="round"/><circle cx="297.6" cy="190.6" r="3.2" fill="${hand}"/>`;
+    u += `<path d="M310 190L301 210" stroke="${top}" stroke-width="7.4" stroke-linecap="round" fill="none"/><path d="M301 210L283.4 218.4" stroke="${sleeve}" stroke-width="6.2" stroke-linecap="round" fill="none"/>`
+      + (o.sleeves ? '' : `<path d="M301 210L310 190" stroke="${skin}" stroke-width="6.2" stroke-linecap="round"/><path d="M310 190L306.4 198" stroke="${top}" stroke-width="8" stroke-linecap="round"/>`)
+      + `<path d="M310 190L301 210" stroke="#000" stroke-width="2" opacity=".1" stroke-linecap="round"/><circle cx="282.4" cy="218.6" r="3.2" fill="${hand}"/>`;
   }
   const leanOn = w.wind >= 8;
-  const l1 = -clamp(w.wind / 6, 0, 8), l2 = -clamp(Math.max(w.gust, w.wind) / 4.2, 0, 14), ld = clamp(2.6 - w.wind / 25, .9, 2.6);
-  return `<g${leanOn ? ` class="lean" style="--l1:${l1.toFixed(1)}deg;--l2:${l2.toFixed(1)}deg;--ld:${ld.toFixed(2)}s"` : ''}><g class="breathe">${s}</g></g>`;
+  const l1 = -clamp(w.wind / 8, 0, 5), l2 = -clamp(Math.max(w.gust, w.wind) / 5, 0, 10), ld = clamp(2.6 - w.wind / 25, .9, 2.6);
+  return s + `<g${leanOn ? ` class="lean" style="--l1:${l1.toFixed(1)}deg;--l2:${l2.toFixed(1)}deg;--ld:${ld.toFixed(2)}s"` : ''}><g class="breathe">${u}</g></g>`;
 }
 
 function scene(d){
@@ -452,7 +462,7 @@ function scene(d){
     f += `<g class="sway" style="--sa:${gsa.toFixed(1)}deg;--sd:${gsd.toFixed(2)}s">${tufts}</g>`; }
   if (w.rain) f += `<ellipse cx="318" cy="${(gy(318)+13).toFixed(1)}" rx="${r(16 + w.rain*24)}" ry="3" fill="${mix(s2,'#ffffff',.3)}" opacity=".32"/>`;
   // the hiker
-  f += shadow(FX, gy(FX) + 6.5, 16);
+  f += shadow(FX + 6, gy(FX) + 6.5, 22);
   f += `<g transform="translate(${FX} ${(gy(FX)+6).toFixed(1)}) scale(${FK}) translate(-300 -253)">${person(o, w, L)}</g>`;
   // flames and their glow sit on top so they stay bright
   if (burning) {
@@ -661,7 +671,7 @@ function render(){
       ${tile('humidity', 'Humidity', `<div class="v">${r(c.relative_humidity_2m)}%</div><div class="d">Dew point ${r(d.hourly.dew_point_2m[d._h])}°</div>`)}
       ${tile('uv', 'UV index', `<div class="v">${r(uv)}</div><div class="meter"><em style="left:${Math.min(100, uv/11*100).toFixed(0)}%"></em></div><div class="d">${uvWord(uv)} today</div>`)}
       ${tile('aqi', 'Air quality', aqi == null ? '<div class="v">—</div><div class="d">Not available here</div>' : `<div class="v">${r(aqi)}</div><div class="meter"><em style="left:${Math.min(100, aqi/300*100).toFixed(0)}%"></em></div><div class="d">${aqiWord(aqi)}</div>`)}
-      ${tile('sun', 'Sunrise', `<div class="v">${hm(dl.sunrise[0]).replace(/ (AM|PM)/,'<small style="font-size:16px"> $1</small>')}</div><div class="d">Sunset ${hm(dl.sunset[0])}</div>`)}
+      ${tile('sun', 'Sunrise', `<div class="v">${hm(dl.sunrise[0])}</div><div class="d">Sunset ${hm(dl.sunset[0])}</div>`)}
       ${tile('precip', 'Precipitation', `<div class="v">${precipToday.toFixed(unit === 'F' ? 2 : 1)} <small style="font-size:16px">${pu()}</small></div><div class="d">Expected today · pressure ${press}</div>`)}
     </div>
     <div class="foot">Updated ${esc(d._at)} · Weather data by <a href="https://open-meteo.com/" target="_blank" rel="noopener">Open-Meteo</a></div>`;
@@ -694,14 +704,14 @@ function drawChart(){
   for (const l of ch.lines.slice().reverse()) g += `<path d="${l.arr.map((v,j) => `${j ? 'L' : 'M'}${x(j).toFixed(1)} ${y(v).toFixed(1)}`).join('')}" stroke="${l.color}" stroke-width="${l.w ?? 2.4}" ${l.dash ? `stroke-dasharray="${l.dash}"` : ''} fill="none" stroke-linejoin="round" opacity="${l.op ?? 1}"/>`;
   s.innerHTML = g;
 }
-// the slider: shows while a finger is down, then glides back to now and fades
+// the slider: shows while a finger is down and fades away when it lifts
 function bindScrub(){
   const wrap = $('#dwrap'), sc = $('#scrub'); if (!wrap || !chart) return;
   const ch = chart, tip = sc.querySelector('.tip'), sl = sc.querySelector('.sl');
   const dots = ch.lines.map(l => { const e = document.createElement('i'); e.className = 'dot'; e.style.background = l.dotColor || l.color; sc.insertBefore(e, tip); return e; });
-  let pos = 0, anim = 0, lastHour = -1;
+  let lastHour = -1;
   function show(j){
-    pos = j; const X = ch.x(j);
+    const X = ch.x(j);
     sl.style.left = X + 'px';
     ch.lines.forEach((l, i) => { dots[i].style.left = X + 'px'; dots[i].style.top = ch.y(at(l.arr, j)) + 'px'; });
     tip.innerHTML = ch.tip(j);
@@ -709,13 +719,9 @@ function bindScrub(){
     const hr = Math.round(j); if (hr !== lastHour) { if (lastHour >= 0 && navigator.vibrate) try { navigator.vibrate(4); } catch {} lastHour = hr; }
   }
   const jFrom = e => { const b = wrap.getBoundingClientRect(); return clamp((e.clientX - b.left - ch.L) / (ch.W - ch.L - ch.R) * (ch.n - 1), 0, ch.n - 1); };
-  wrap.onpointerdown = e => { cancelAnimationFrame(anim); try { wrap.setPointerCapture(e.pointerId); } catch {} lastHour = -1; sc.classList.add('on'); show(jFrom(e)); };
+  wrap.onpointerdown = e => { try { wrap.setPointerCapture(e.pointerId); } catch {} lastHour = -1; sc.classList.add('on'); show(jFrom(e)); };
   wrap.onpointermove = e => { if (sc.classList.contains('on') && (e.buttons || e.pointerType === 'touch')) show(jFrom(e)); };
-  const release = () => { if (!sc.classList.contains('on')) return;
-    const from = pos, to = clamp(ch.restJ, 0, ch.n - 1), t0 = performance.now(), dur = reduced ? 0 : 380;
-    const step = now => { const q = dur ? clamp((now - t0) / dur, 0, 1) : 1, e2 = 1 - (1 - q) ** 3; show(from + (to - from) * e2);
-      if (q < 1) anim = requestAnimationFrame(step); else setTimeout(() => sc.classList.remove('on'), 450); };
-    anim = requestAnimationFrame(step); };
+  const release = () => sc.classList.remove('on');
   wrap.onpointerup = release; wrap.onpointercancel = release; wrap.onlostpointercapture = release;
 }
 function openPanel(title, html, ch){
@@ -731,12 +737,15 @@ dayRO.observe($('#daySheet .panel'));
 function openDay(i){
   const d = data; if (!d) return;
   const dl = d.daily, H = d.hourly, date = dl.time[i];
-  const idx = H.time.map((t,k) => t.startsWith(date) ? k : -1).filter(k => k >= 0);
+  const own = H.time.map((t,k) => t.startsWith(date) ? k : -1).filter(k => k >= 0);
+  // the chart runs 0000 to 0000: add the next midnight when the forecast has it
+  const idx = own.concat(own.length && own[own.length - 1] + 1 < H.time.length ? [own[own.length - 1] + 1] : []);
   const dec = unit === 'F' ? 2 : 1, nowKey = d.current.time.slice(0,13);
   const shortDate = longDate(date).split(', ').slice(1).join(', ');
   const t = idx.map(k => H.temperature_2m[k]), f = idx.map(k => H.apparent_temperature[k]), pp = idx.map(k => H.precipitation_probability[k]);
-  const rows = idx.map(k => { const tm = H.time[k], p = H.precipitation_probability[k], amt = H.precipitation[k];
-    const cls = tm.slice(0,13) === nowKey ? ' nowrow' : (i === 0 && tm.slice(0,13) < nowKey ? ' past' : '');
+  // the list skips hours already gone; the chart still has them
+  const rows = own.filter(k => H.time[k].slice(0,13) >= nowKey).map(k => { const tm = H.time[k], p = H.precipitation_probability[k], amt = H.precipitation[k];
+    const cls = tm.slice(0,13) === nowKey ? ' nowrow' : '';
     return `<div class="hrow${cls}"><span>${tm.slice(0,13) === nowKey ? 'Now' : hh(tm)}</span>${icon(H.weather_code[k], H.is_day[k])}<b style="font-weight:500">${r(H.temperature_2m[k])}°</b><span class="fl">${r(H.apparent_temperature[k])}°</span><span class="rn">${p}%${amt > 0 ? ' · ' + amt.toFixed(dec) + ' ' + pu() : ''}</span></div>`; }).join('');
   openPanel(i === 0 ? 'Today, ' + shortDate : i === 1 ? 'Tomorrow, ' + shortDate : longDate(date), `
     <div class="dsum">${icon(dl.weather_code[i])}<div><b>${esc(wmo(dl.weather_code[i])[0])}</b><span>High ${r(dl.temperature_2m_max[i])}° · Low ${r(dl.temperature_2m_min[i])}°</span></div></div>
@@ -752,10 +761,8 @@ function openDay(i){
     <div class="hrow head"><span>Time</span><span></span><span>Temp</span><span>Feels</span><span>Rain</span></div>
     ${rows}`,
     {n: idx.length, unit: '°', lines: [{arr: t, color: '#ffb347', w: 2.6}, {arr: f, color: '#ffffff', w: 1.8, dash: '4 3', op: .85, dotColor: '#0b1430'}],
-     bars: {arr: pp, max: 100, color: '#8fd3ff'}, tick: j => hh(H.time[idx[j]]).replace(' AM','a').replace(' PM','p'),
-     tip: j => `${clock(j * 60)} &nbsp;${r(at(t, j))}° <span>· feels ${r(at(f, j))}°${at(pp, j) >= 5 ? ' · rain ' + r(at(pp, j)) + '%' : ''}</span>`,
-     restJ: mins(d.current.time) / 60});
-  if (i === 0) requestAnimationFrame(() => { const nr = $('#dayBody .nowrow'); if (nr) $('#daySheet .panel').scrollTop = Math.max(0, nr.offsetTop - 360); });
+     bars: {arr: pp, max: 100, color: '#8fd3ff'}, tick: j => hh(H.time[idx[j]]),
+     tip: j => `${clock(j * 60)} &nbsp;${r(at(t, j))}° <span>· feels ${r(at(f, j))}°${at(pp, j) >= 5 ? ' · rain ' + r(at(pp, j)) + '%' : ''}</span>`});
 }
 
 /* ---------- more about each tile ---------- */
@@ -770,7 +777,7 @@ function openInfo(key){
   const d = data; if (!d) return;
   const c = d.current, H = d.hourly, dl = d.daily, dec = unit === 'F' ? 2 : 1;
   const idx = next24(d), m0 = mins(H.time[idx[0]]), restJ = (mins(c.time) - m0) / 60;
-  const tick = j => hh(H.time[idx[j]]).replace(' AM','a').replace(' PM','p'), tm = j => clock(m0 + j * 60);
+  const tick = j => hh(H.time[idx[j]]), tm = j => clock(m0 + j * 60);
   const pick = name => idx.map(k => H[name]?.[k] ?? 0);
   if (key === 'wind') {
     const ws = pick('wind_speed_10m'), gs = pick('wind_gusts_10m'), dir = pick('wind_direction_10m');
@@ -796,14 +803,14 @@ function openInfo(key){
        tip: j => `${tm(j)} &nbsp;${r(at(rh, j))}% <span>· dew point ${r(at(dp, j))}°</span>`});
   }
   if (key === 'uv') {
-    const tidx = H.time.map((t,k) => t.startsWith(dl.time[0]) ? k : -1).filter(k => k >= 0), uv = tidx.map(k => H.uv_index?.[k] ?? 0);
+    const tday = H.time.map((t,k) => t.startsWith(dl.time[0]) ? k : -1).filter(k => k >= 0), tidx = tday.concat(tday.length ? [tday[tday.length - 1] + 1] : []), uv = tidx.map(k => H.uv_index?.[k] ?? 0);
     const peak = Math.max(...uv), pk = uv.indexOf(peak), hi3 = uv.map((v,j) => v >= 3 ? j : -1).filter(j => j >= 0);
     const advice = peak < 3 ? 'Low all day. No special protection needed.' : peak < 6 ? 'Wear sunglasses and sunscreen if you are out for long around midday.' : peak < 8 ? 'Cover up, wear a hat and sunscreen, and look for shade around midday.' : 'Strong sun. Avoid long midday exposure, and reapply sunscreen every 2 hours.';
     openPanel('UV index', `<div class="big">${r(H.uv_index?.[d._h] ?? 0)}</div>
       <p class="lede">${uvWord(H.uv_index?.[d._h] ?? 0)} right now · peaks at ${r(peak)} around ${hh(H.time[tidx[pk]])}</p>
       <div class="tip2">${hi3.length ? `Protection needed from about ${hh(H.time[tidx[hi3[0]]])} to ${hh(H.time[tidx[hi3[hi3.length-1]]])}. ` : ''}${advice}</div>
       ${chartBlock(leg('#ffd60a', 'UV index', 'height:8px'))}`,
-      {n: tidx.length, unit: '', lines: [], bars: {arr: uv, max: 11, color: '#ffd60a', op: .7}, tick: j => hh(H.time[tidx[j]]).replace(' AM','a').replace(' PM','p'),
+      {n: tidx.length, unit: '', lines: [], bars: {arr: uv, max: 11, color: '#ffd60a', op: .7}, tick: j => hh(H.time[tidx[j]]),
        restJ: mins(c.time) / 60, tip: j => `${clock(j * 60)} &nbsp;UV ${at(uv, j).toFixed(1)} <span>· ${uvWord(at(uv, j))}</span>`});
   }
   if (key === 'aqi') {
@@ -818,7 +825,7 @@ function openInfo(key){
       ${av.length ? chartBlock(leg('#4cd964', 'AQI, next 24 hours')) : ''}
       <h2>What's in the air</h2>
       ${row('Fine particles (PM2.5)', ac.pm2_5, 'µg/m³')}${row('Coarse particles (PM10)', ac.pm10, 'µg/m³')}${row('Ozone', ac.ozone, 'µg/m³')}${row('Nitrogen dioxide', ac.nitrogen_dioxide, 'µg/m³')}`,
-      av.length ? {n: av.length, unit: '', range: [0, Math.max(100, Math.ceil(Math.max(...av) / 50) * 50)], lines: [{arr: av, color: '#4cd964', w: 2.6}], tick: j => hh(aq.hourly.time[aidx[j]]).replace(' AM','a').replace(' PM','p'),
+      av.length ? {n: av.length, unit: '', range: [0, Math.max(100, Math.ceil(Math.max(...av) / 50) * 50)], lines: [{arr: av, color: '#4cd964', w: 2.6}], tick: j => hh(aq.hourly.time[aidx[j]]),
        restJ: (mins(c.time) - mins(aq.hourly.time[aidx[0]])) / 60, tip: j => `${clock(mins(aq.hourly.time[aidx[0]]) + j * 60)} &nbsp;AQI ${r(at(av, j))} <span>· ${aqiWord(at(av, j))}</span>`} : null);
   }
   if (key === 'sun') {
@@ -871,7 +878,7 @@ async function load(force){
     ]);
     w.aqi = a?.current?.us_aqi ?? null; w.aq = a;
     const t = new Date(); w._ms = t.getTime();
-    w._at = t.toLocaleTimeString([], {hour:'numeric', minute:'2-digit'});
+    w._at = String(t.getHours()).padStart(2,'0') + String(t.getMinutes()).padStart(2,'0');
     data = w; store.set(key, w);
   } catch (e) { /* keep whatever we had */ }
   loading = false; $('#refIc').classList.remove('spin'); render();
