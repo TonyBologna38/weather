@@ -477,6 +477,7 @@ function scene(d){
   // the sun and moon travel one arc across the sky, rising behind the camp pine and setting behind the right-hand peaks
   const sx = 200 + 185 * w.sunAz, sy = 158 - 108 * w.sunE, mx = 200 + 185 * w.moonAz, my = 158 - 108 * w.moonE;
   const moonUp = w.moonE > 0, low = 1 - sstep(.05, .45, w.sunE);   // low = how close the sun is to the horizon
+  const sunCol = w.sunE < .25 ? mix('#ff5a2a', '#ffc04a', sstep(-.05, .25, w.sunE)) : mix('#ffc04a', '#fff3c4', sstep(.25, .75, w.sunE));
   // shadows fall away from the sun by day (longer when it is low), from the fire or the moon by night
   const shOp = night ? (burning ? .32 : .06 + .16 * ML) : .3 * (1 - w.cloud/100*.75) * (.45 + .55 * sstep(-.05, .2, w.sunE));
   const shadow = (x, y, base) => { const lx = night ? (burning ? FIRE : mx) : sx, len = night ? (burning ? 16 : 22 * ML) : 9 + 24 * low, dir = Math.sign(x - lx) || 1;
@@ -507,12 +508,9 @@ function scene(d){
     if (k > .015) b += `<clipPath id="ml"><path d="${lp}"/></clipPath><g opacity="${vis.toFixed(2)}"><path d="${lp}" fill="#f4f1d6"/><g clip-path="url(#ml)" fill="#9c9a88" opacity=".28">`
       + `<circle cx="${(mx - 4).toFixed(1)}" cy="${(my - 5).toFixed(1)}" r="4.6"/><circle cx="${(mx + 5).toFixed(1)}" cy="${(my - 2).toFixed(1)}" r="3.4"/><circle cx="${(mx + 1).toFixed(1)}" cy="${(my + 6).toFixed(1)}" r="3"/><circle cx="${(mx - 6).toFixed(1)}" cy="${(my + 3).toFixed(1)}" r="2"/></g></g>`;
   }
-  // the sun: white-gold and rayed when high, bigger, softer and warmer as it nears the horizon
-  if (w.sunE > -.08 && clearish) {
-    b += `<circle class="pulse" opacity=".2" cx="${sx.toFixed(1)}" cy="${sy.toFixed(1)}" r="${r(52 + 18 * low)}" fill="${P.glow}"/>`;
-    if (low < .9) b += `<g class="rays" opacity="${(.5 * dim * (1 - low)).toFixed(2)}">${Array.from({length:12}, (_,i) => { const a = i*Math.PI/6; return `<path d="M${(sx+Math.cos(a)*30).toFixed(1)} ${(sy+Math.sin(a)*30).toFixed(1)}L${(sx+Math.cos(a)*44).toFixed(1)} ${(sy+Math.sin(a)*44).toFixed(1)}" stroke="#ffe48a" stroke-width="3" stroke-linecap="round"/>`; }).join('')}</g>`;
-    b += `<circle cx="${sx.toFixed(1)}" cy="${sy.toFixed(1)}" r="${(22 + 4 * low).toFixed(1)}" fill="${mix('#ffd65a', P.glow, low)}" opacity="${(.6+.4*dim).toFixed(2)}"/>`;
-  } else if (w.sunE > 0) b += `<circle cx="${sx.toFixed(1)}" cy="${sy.toFixed(1)}" r="60" fill="#fff" opacity="${(.1 * (1 - low * .6)).toFixed(2)}"/>`;
+  // the sun: a plain disc whose colour follows its height, deep orange on the horizon, gold, then pale yellow-white overhead
+  if (w.sunE > -.08 && clearish) b += `<circle cx="${sx.toFixed(1)}" cy="${sy.toFixed(1)}" r="22" fill="${sunCol}" opacity="${(.6+.4*dim).toFixed(2)}"/>`;
+  else if (w.sunE > 0) b += `<circle cx="${sx.toFixed(1)}" cy="${sy.toFixed(1)}" r="60" fill="#fff" opacity="${(.1 * (1 - low * .6)).toFixed(2)}"/>`;
   // front layer
   let f = `<defs><radialGradient id="fg"><stop offset="0" stop-color="#ffb35c" stop-opacity=".9"/><stop offset=".45" stop-color="#ff8a3c" stop-opacity=".35"/><stop offset="1" stop-color="#ff7a2c" stop-opacity="0"/></radialGradient>`
     + `<radialGradient id="lg"><stop offset="0" stop-color="#ffe2a0" stop-opacity=".9"/><stop offset="1" stop-color="#ffcf70" stop-opacity="0"/></radialGradient></defs>`;
@@ -530,7 +528,7 @@ function scene(d){
   if (w.wind < 20) f += `<g class="shim" opacity="${(.28 - w.wind/90).toFixed(2)}"><path transform="translate(0 372) scale(1 -1)" d="M90 186L150 146L176 160L214 122L240 142L268 128L300 150L332 116L362 138L384 126L400 134V186Z" fill="${mtn}"/></g>`;
   // a path of light on the water under a low sun, or under the moon at night
   const glint = (x, c, k) => `<g class="shim" opacity="${k.toFixed(2)}">` + [0,1,2,3,4,5].map(i => `<rect x="${(x - 13 + i*1.6 + rnd()*4).toFixed(1)}" y="${189 + i*4.4}" width="${(26 - i*3).toFixed(1)}" height="1.5" rx=".75" fill="${c}" opacity="${(.55 - i*.07).toFixed(2)}"/>`).join('') + `</g>`;
-  if (clearish && w.sunE > -.06 && low > .2) f += glint(sx, P.glow, low * dim);
+  if (clearish && w.sunE > -.06 && low > .2) f += glint(sx, sunCol, low * dim);
   if (night && moonUp && ML > .1 && w.cloud < 85) f += glint(mx, '#dfe6ff', ML * dim * .9);
   if (night && burning) f += `<ellipse cx="${FIRE}" cy="205" rx="10" ry="10" fill="#ff9a4a" opacity=".22"/>`;
   f += `<g class="shim">` + Array.from({length:9}, (_,i) => `<rect x="${r(rnd()*360)}" y="${190+i*3.4}" width="${r(20+rnd()*40)}" height="1.3" fill="#fff" opacity="${(.1+rnd()*.12).toFixed(2)}"/>`).join('') + `</g>`;
