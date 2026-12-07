@@ -42,6 +42,18 @@ button{background:none;border:0;cursor:pointer;padding:0}
 .temp sup{font-size:.4em;vertical-align:.95em;margin-left:2px}
 .cond{font-size:22px;font-weight:500;margin-top:6px}
 .sub{color:rgba(255,255,255,.92)}
+/* scene preview: try any weather, time, wind and temperature in the camp scene */
+.pvbtn{position:absolute;right:max(14px,env(safe-area-inset-right));bottom:22%;z-index:1;padding:8px 14px;border-radius:999px;background:rgba(0,0,0,.32);font-size:14px;font-weight:500;backdrop-filter:blur(6px);-webkit-backdrop-filter:blur(6px)}
+.pv{position:fixed;left:0;right:0;bottom:0;z-index:20;margin:0 auto;max-width:560px;padding:12px 16px calc(14px + env(safe-area-inset-bottom));background:rgba(8,12,22,.9);backdrop-filter:blur(12px);-webkit-backdrop-filter:blur(12px);border-radius:20px 20px 0 0;box-shadow:0 -8px 30px rgba(0,0,0,.35)}
+.pv[hidden]{display:none}
+.pvh{display:flex;align-items:center;justify-content:space-between;margin-bottom:8px}
+.pvh button{padding:6px 14px;border-radius:999px;background:#fff;color:#111;font-weight:500;font-size:14px}
+.chips{display:flex;flex-wrap:wrap;gap:6px;margin-bottom:6px}
+.chips button{padding:6px 12px;border-radius:999px;background:rgba(255,255,255,.13);font-size:14px}
+.chips button.on{background:#fff;color:#111}
+.pv label{display:grid;grid-template-columns:5.6em minmax(0,1fr) 4.4em;align-items:center;gap:8px;font-size:14px;color:var(--soft);min-height:36px}
+.pv label b{font-weight:500;color:#fff;text-align:right}
+.pv input[type=range]{width:100%;accent-color:#fff}
 .note{background:var(--panel);border-radius:16px;padding:12px 14px;margin-top:12px;display:flex;gap:10px;align-items:center}
 .note .ic{width:28px;height:28px;flex:none}
 h2{font-size:14px;font-weight:500;color:var(--soft);margin:0 0 8px}
@@ -258,10 +270,14 @@ const setBg = c => { document.documentElement.style.setProperty('--bg', c); $('m
 const sp = () => unit === 'F' ? 'mph' : 'km/h', pu = () => unit === 'F' ? 'in' : 'mm', toMph = v => unit === 'F' ? v : v / 1.609, toF = v => unit === 'F' ? v : v * 9/5 + 32;
 
 /* ---------- what is happening outside, as numbers ---------- */
+let demo = null;   // scene preview settings while the preview panel is open
 function conditions(d){
   const c = d.current, dl = d.daily, kind = wmo(c.weather_code)[1];
-  const n = mins(c.time), sr = mins(dl.sunrise[0]), ss = mins(dl.sunset[0]);
+  const n = demo ? demo.mins : mins(c.time), sr = mins(dl.sunrise[0]), ss = mins(dl.sunset[0]);
   const phase = (n < sr - 40 || n > ss + 40) ? 'night' : n < sr + 50 ? 'dawn' : n > ss - 50 ? 'dusk' : 'day';
+  if (demo) { const p = demo.p;
+    return {kind: p.kind, phase, night: phase === 'night', rain: p.rain || 0, snow: p.snow || 0, storm: p.kind === 'storm', fog: p.fog || 0,
+      wind: demo.wind, gust: demo.wind * 1.4, cloud: p.cloud, feels: demo.feels}; }
   const mm = unit === 'F' ? (c.precipitation || 0) * 25.4 : (c.precipitation || 0);
   const rateLvl = clamp(Math.log10(mm * 10 + 1) / 2, 0, 1);
   const lvl = PREC[c.weather_code] != null ? Math.max(PREC[c.weather_code], rateLvl) : 0;
@@ -772,8 +788,9 @@ function render(){
   $('#app').innerHTML = `
     <section class="hero">${sc.html}
       <div class="now"><div class="temp">${r(c.temperature_2m)}<sup>°</sup></div>
-      <div class="cond">${esc(word)}</div>
+      <div class="cond">${demo ? 'Preview: ' + esc(demo.p.name) : esc(word)}</div>
       <div class="sub">↑ ${r(dl.temperature_2m_max[0])}° / ↓ ${r(dl.temperature_2m_min[0])}°<br>Feels like ${r(c.apparent_temperature)}°</div></div>
+      ${demo ? '' : '<button class="pvbtn" id="pvBtn">Preview weather</button>'}
     </section>
     <div class="cols"><div>
     <section class="card"><h2>Next 24 hours</h2><div class="hours" tabindex="0" aria-label="Hourly forecast">${hours}</div></section>
@@ -1044,7 +1061,7 @@ $('#closeSheet').onclick = closeSheet;
 $('#closeDay').onclick = closeDay;
 $('#sheet').onclick = e => { if (e.target.id === 'sheet') closeSheet(); };
 $('#daySheet').onclick = e => { if (e.target.id === 'daySheet') closeDay(); };
-$('#app').onclick = e => { if (!data) return; const b = e.target.closest('[data-day]'); if (b) return openDay(+b.dataset.day); const t = e.target.closest('[data-info]'); if (t) openInfo(t.dataset.info); };
+$('#app').onclick = e => { if (!data) return; if (e.target.closest('#pvBtn')) return openPv(); const b = e.target.closest('[data-day]'); if (b) return openDay(+b.dataset.day); const t = e.target.closest('[data-info]'); if (t) openInfo(t.dataset.info); };
 document.addEventListener('keydown', e => { if (e.key === 'Escape') { closeSheet(); closeDay(); } });
 $('#q').oninput = e => { clearTimeout(timer); timer = setTimeout(() => search(e.target.value), 280); };
 $('#gpsBtn').onclick = gps;
@@ -1057,6 +1074,38 @@ $('#saved').onclick = e => {
 $('#unitBtn').onclick = () => { unit = unit === 'F' ? 'C' : 'F'; store.set('unit', unit); data = null; closeDay(); load(); };
 $('#refreshBtn').onclick = () => load(true);
 document.addEventListener('visibilitychange', () => { if (!document.hidden && data && Date.now() - data._ms > 10*60*1000) load(true); });
+
+// scene preview panel: pick a weather, then slide time, wind and feels-like to see the camp change
+const PV = [
+  {name:'Clear', kind:'clear', cloud:5}, {name:'Partly cloudy', kind:'partly', cloud:45}, {name:'Overcast', kind:'cloudy', cloud:96},
+  {name:'Drizzle', kind:'rain', cloud:90, rain:.25}, {name:'Rain', kind:'rain', cloud:95, rain:.6}, {name:'Downpour', kind:'rain', cloud:100, rain:1},
+  {name:'Thunderstorm', kind:'storm', cloud:100, rain:.8}, {name:'Snow', kind:'snow', cloud:95, snow:.5}, {name:'Heavy snow', kind:'snow', cloud:100, snow:1},
+  {name:'Fog', kind:'fog', cloud:90, fog:.8}];
+const pv = document.createElement('div'); pv.className = 'pv'; pv.id = 'pv'; pv.hidden = true;
+pv.innerHTML = `<div class="pvh"><b>Scene preview</b><button id="pvDone">Back to live</button></div>
+  <div class="chips" id="pvChips">${PV.map((p,i) => `<button data-pv="${i}">${p.name}</button>`).join('')}</div>
+  <label>Time of day<input type="range" id="pvT" min="0" max="1435" step="5"><b id="pvTv"></b></label>
+  <label>Wind<input type="range" id="pvW" min="0" max="50" step="1"><b id="pvWv"></b></label>
+  <label>Feels like<input type="range" id="pvF" min="-10" max="105" step="1"><b id="pvFv"></b></label>`;
+document.body.append(pv);
+let pvRaf = 0;
+const pvShow = () => { $('#pvTv').textContent = clock(demo.mins); $('#pvWv').textContent = r(unit === 'F' ? demo.wind : demo.wind * 1.609) + ' ' + sp();
+  $('#pvFv').textContent = r(unit === 'F' ? demo.feels : (demo.feels - 32) * 5/9) + '°';
+  pv.querySelectorAll('[data-pv]').forEach(b => b.classList.toggle('on', PV[+b.dataset.pv] === demo.p));
+  cancelAnimationFrame(pvRaf); pvRaf = requestAnimationFrame(render); };
+function openPv(){
+  const w = conditions(data);
+  const p = PV.find(p => p.kind === w.kind && (w.kind !== 'rain' || (w.rain > .8 ? p.rain === 1 : w.rain < .35 ? p.rain === .25 : p.rain === .6)) && (w.kind !== 'snow' || (w.snow > .8) === (p.snow === 1))) || PV[0];
+  demo = {p, mins: mins(data.current.time), wind: Math.round(w.wind), feels: Math.round(w.feels)};
+  $('#pvT').value = demo.mins; $('#pvW').value = demo.wind; $('#pvF').value = demo.feels;
+  pv.hidden = false; scrollTo({top: 0, behavior: 'smooth'}); pvShow();
+}
+const closePv = () => { pv.hidden = true; demo = null; render(); };
+$('#pvChips').onclick = e => { const b = e.target.closest('[data-pv]'); if (b) { demo.p = PV[+b.dataset.pv]; pvShow(); } };
+$('#pvT').oninput = e => { demo.mins = +e.target.value; pvShow(); };
+$('#pvW').oninput = e => { demo.wind = +e.target.value; pvShow(); };
+$('#pvF').oninput = e => { demo.feels = +e.target.value; pvShow(); };
+$('#pvDone').onclick = closePv;
 
 // test hooks for checking the scene: __wxDemo(weatherCode, feelsLike, 'HH:MM', windSpeed, cloudCover, gusts)
 window.__wxDemo = (code, fl, time, ws, cloud, gust) => { if (!data) return; const c = data.current; c.weather_code = code; c.apparent_temperature = fl;
