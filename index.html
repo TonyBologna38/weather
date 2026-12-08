@@ -280,9 +280,9 @@ const sp = () => unit === 'F' ? 'mph' : 'km/h', pu = () => unit === 'F' ? 'in' :
 const nthDow = (y, m, dw, k) => 1 + ((dw - new Date(Date.UTC(y, m - 1, 1)).getUTCDay() + 7) % 7) + (k - 1) * 7;   // day of the month of the k-th given weekday
 const easterMd = y => { const a = y % 19, b = Math.floor(y / 100), c = y % 100, h = (19*a + b - Math.floor(b / 4) - Math.floor((b - Math.floor((b + 8) / 25) + 1) / 3) + 15) % 30,
   l = (32 + 2*(b % 4) + 2*Math.floor(c / 4) - h - c % 4) % 7, m = Math.floor((a + 11*h + 22*l) / 451), q = h + l - 7*m + 114; return Math.floor(q / 31) * 100 + q % 31 + 1; };
-// just the common holidays, each on its own day only, so no two ever overlap (the flag goes up on the Fourth)
+// just the common holidays, each on its own day only, so no two ever overlap (the flag goes up on the Fourth and on Veterans Day)
 const specialDay = (y, md) => md === 101 ? 'newyear' : md === 214 ? 'valentine' : md === easterMd(y) ? 'easter' : md === 704 ? 'july4'
-  : md === 1031 ? 'halloween' : md === 1100 + nthDow(y, 11, 4, 4) ? 'thanksgiving' : md === 1225 ? 'christmas' : '';
+  : md === 1031 ? 'halloween' : md === 1111 ? 'veterans' : md === 1100 + nthDow(y, 11, 4, 4) ? 'thanksgiving' : md === 1225 ? 'christmas' : '';
 const mkRnd = s => () => (s = s * 16807 % 2147483647) / 2147483647;   // a small repeatable random source, so the scene is laid out the same every time
 
 /* ---------- what is happening outside, as numbers ---------- */
@@ -305,9 +305,9 @@ function conditions(d){
   if (demo && demo.season && demo.season !== 'auto') season = demo.season;
   const picked = !!(demo && demo.occ && demo.occ !== 'auto');
   if (picked) occ = demo.occ === 'none' ? '' : demo.occ;
-  // the flag goes up on the Fourth of July
+  // the flag goes up on the Fourth of July and Veterans Day
   const fday = occ;
-  const flag = fday === 'july4' ? 'full' : '';
+  const flag = fday === 'july4' || fday === 'veterans' ? 'full' : '';
   // a far-off sleigh crossing the sky in the small hours of Christmas morning
   const flyer = occ === 'christmas' && (picked || n < 360) ? 'sleigh' : '';
   const sky = {season, occ, flag, flyer, md, sunE,sunAz: clamp((n - sr) / dayLen, 0, 1), am: n < (sr + ss) / 2, mp, mIll: (1 - Math.cos(2 * Math.PI * mp)) / 2,
@@ -784,7 +784,7 @@ function scene(d){
       lights += `<circle class="tw" style="animation-delay:-${(rnd()*2).toFixed(2)}s;animation-duration:${(1.6 + rnd()*1.6).toFixed(1)}s" cx="${x.toFixed(1)}" cy="${y.toFixed(1)}" r=".8" fill="${c}" opacity="${(.7*dark).toFixed(2)}"/>`; } }
   f += pine(70, .85) + pine(108, .6);
   f += pine(186, 1, 1, lights);
-  // a flag on a pole at the edge of camp for the Fourth of July; it streams out in wind and hangs when calm
+  // a flag on a pole at the edge of camp for the Fourth of July and Veterans Day; it streams out in wind and hangs when calm
   if (w.flag) { const px = 177, pb = gy(px) + 4, pt = pb - 96, k = .82 - .36 * dark;
     const FR = mix(deep, '#b22234', k), FW = mix(deep, '#f4f1ea', k), FB = mix(deep, '#3c3b6e', k + .05), st = 18 / 7;
     let fl = ''; for (let i = 0; i < 7; i++) fl += `<rect x="${px}" y="${(pt + 1 + i*st).toFixed(2)}" width="32" height="${st.toFixed(2)}" fill="${i % 2 ? FW : FR}"/>`;
