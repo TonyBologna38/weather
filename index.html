@@ -1333,9 +1333,11 @@ function bindScrub(){
   wrap.addEventListener('touchstart', e => { const t = e.touches[0]; tw = e.touches.length > 1 ? null : {x: t.clientX, y: t.clientY, mode: 0}; }, {passive: true});
   wrap.addEventListener('touchmove', e => { if (!tw || tw.mode < 0) return; const t = e.touches[0];
     if (tw.mode === 0) { const dx = Math.abs(t.clientX - tw.x), dy = Math.abs(t.clientY - tw.y);
-      if (dx > 10 && dx > dy * 1.6 && e.cancelable) { tw.mode = 1; grab(t); }
-      else if (dy > 8 || dx > 10) { tw.mode = -1; return; } else return; }
-    e.preventDefault(); show(jFrom(t)); }, {passive: false});
+      if (dx < 5 && dy < 5) return;
+      // decided on the first real movement, and generously: anything within about 55 degrees of level is the slider,
+      // only a swipe that is mostly up or down is a scroll
+      if (dx >= dy * .7 && e.cancelable) { tw.mode = 1; grab(t); } else { tw.mode = -1; return; } }
+    e.preventDefault(); e.stopPropagation(); show(jFrom(t)); }, {passive: false});   // the sheet's swipe-to-close stays out of it
   const tEnd = e => { if (!tw) return; const m = tw.mode, t = e.changedTouches[0]; tw = null;
     if (m === 1) release(); else if (m === 0 && e.type === 'touchend' && t) { grab(t); release(); } };   // a plain tap peeks at that hour, then glides back
   wrap.addEventListener('touchend', tEnd); wrap.addEventListener('touchcancel', tEnd);
