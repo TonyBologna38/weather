@@ -1070,9 +1070,14 @@ function startFx(sc){
       F.beginPath(); F.moveTo(bd.x - 4, bd.y - fl); F.quadraticCurveTo(bd.x - 2, bd.y - 1, bd.x, bd.y); F.quadraticCurveTo(bd.x + 2, bd.y - 1, bd.x + 4, bd.y - fl); F.stroke(); }
     // campfire smoke and embers, pushed by the wind
     if (smoking) { S.smokeT -= dt; if (S.smokeT <= 0) { S.smokeT = sc.burning ? .22 : .7; S.smoke.push({x: FIRE + (R()-.5)*3, y: sc.fy - (sc.burning ? 20 * sc.fireK : 4), r: sc.burning ? 1.4 + .6 * sc.fireK : 2, a: sc.burning ? .2 * (1 + w.cold * .5) : .1, life: 0}); } }
-    for (let i = S.smoke.length - 1; i >= 0; i--) { const p = S.smoke[i]; p.life += dt; if (p.life > 4.5) { S.smoke.splice(i, 1); continue; }
-      p.x += (4 + windV * .55) * dt; p.y -= (16 - Math.min(12, w.wind * .3)) * dt; p.r += 3.2 * dt;
-      F.fillStyle = w.night ? `rgba(150,155,170,${(p.a * (1 - p.life/4.5)).toFixed(3)})` : `rgba(215,215,215,${(p.a * (1 - p.life/4.5)).toFixed(3)})`; F.beginPath(); F.arc(p.x, p.y, p.r, 0, 6.283); F.fill(); }
+    // the hot plume climbs nearly straight at first and only leans with the wind once it is up past her head,
+    // so it goes up and over her rather than into her face
+    const headTop = sc.fy - 92, faceX = FX - 34;
+    for (let i = S.smoke.length - 1; i >= 0; i--) { const p = S.smoke[i]; p.life += dt; if (p.life > 5.5) { S.smoke.splice(i, 1); continue; }
+      const lean = clamp((sc.fy - p.y - 30) / 60, .08, 1);
+      p.x += (4 + windV * .55) * lean * dt; p.y -= (22 - Math.min(9, w.wind * .25)) * dt; p.r += 3 * dt;
+      if (p.y > headTop && p.x + p.r * .6 > faceX) p.x = faceX - p.r * .6;   // never drifts across her below head height
+      F.fillStyle = w.night ? `rgba(150,155,170,${(p.a * (1 - p.life/5.5)).toFixed(3)})` : `rgba(215,215,215,${(p.a * (1 - p.life/5.5)).toFixed(3)})`; F.beginPath(); F.arc(p.x, p.y, p.r, 0, 6.283); F.fill(); }
     if (sc.burning) { S.emberT -= dt; if (S.emberT <= 0) { S.emberT = .25 + R()*.3; S.embers.push({x: FIRE + (R()-.5)*6, y: sc.fy - 10 * sc.fireK, vx: (R()-.5)*8, vy: -24 - R()*14, life: 0}); } }
     for (let i = S.embers.length - 1; i >= 0; i--) { const e = S.embers[i]; e.life += dt; if (e.life > 1.6) { S.embers.splice(i, 1); continue; }
       e.x += (e.vx + windV * .4) * dt; e.y += e.vy * dt; e.vy += 6 * dt;
@@ -1315,17 +1320,25 @@ function bindScrub(){
   ch.rest = () => { if (!down) { cancelAnimationFrame(anim); if (rest != null) show(rest, false); } };   // keep it in place when the chart is redrawn
   if (rest != null) { sc.classList.add('on', 'rest'); show(rest, false); }
   const jFrom = e => { const b = wrap.getBoundingClientRect(); return clamp((e.clientX - b.left - ch.L) / (ch.W - ch.L - ch.R) * (ch.n - 1), 0, ch.n - 1); };
-  // a finger only grabs the slider once it moves sideways; moving up or down scrolls the page as normal
-  let wait = null;   // where a touch started, while we wait to see which way it goes
-  const grab = e => { try { wrap.setPointerCapture(e.pointerId); } catch {} cancelAnimationFrame(anim); down = true; lastHour = -1; sc.classList.add('on'); sc.classList.remove('rest'); show(jFrom(e)); };
-  wrap.onpointerdown = e => { if (e.pointerType === 'touch') wait = {x: e.clientX, y: e.clientY, id: e.pointerId}; else grab(e); };
-  wrap.onpointermove = e => {
-    if (wait && e.pointerId === wait.id) { const dx = Math.abs(e.clientX - wait.x), dy = Math.abs(e.clientY - wait.y);
-      if (dx > 6 && dx > dy * 1.2) { wait = null; grab(e); } else if (dy > 8) wait = null; return; }
-    if (down && (e.buttons || e.pointerType === 'touch')) show(jFrom(e)); };
+  const grab = e => { cancelAnimationFrame(anim); down = true; lastHour = -1; sc.classList.add('on'); sc.classList.remove('rest'); show(jFrom(e)); };
   const release = () => { if (!down) return; down = false; if (rest == null) sc.classList.remove('on'); else { sc.classList.add('rest'); home(); } };
-  wrap.onpointerup = e => { if (wait && e.pointerId === wait.id) { wait = null; grab(e); } release(); };   // a quick tap still peeks at that hour
-  wrap.onpointercancel = () => { wait = null; release(); }; wrap.onlostpointercapture = release;
+  // mouse and pen: press and drag
+  wrap.onpointerdown = e => { if (e.pointerType === 'touch') return; try { wrap.setPointerCapture(e.pointerId); } catch {} grab(e); };
+  wrap.onpointermove = e => { if (e.pointerType !== 'touch' && down && e.buttons) show(jFrom(e)); };
+  wrap.onpointerup = wrap.onpointercancel = e => { if (e.pointerType !== 'touch') release(); };
+  wrap.onlostpointercapture = e => { if (e.pointerType !== 'touch') release(); };
+  // finger: the slider only takes over on a clearly sideways drag (9 to 3 or 3 to 9). Anything up or down
+  // (12 to 6 or 6 to 12) is left to the page and scrolls as normal, even if it starts on the chart.
+  let tw = null;   // the touch in progress: where it began and what it turned out to be (0 deciding, 1 slider, -1 scroll)
+  wrap.addEventListener('touchstart', e => { const t = e.touches[0]; tw = e.touches.length > 1 ? null : {x: t.clientX, y: t.clientY, mode: 0}; }, {passive: true});
+  wrap.addEventListener('touchmove', e => { if (!tw || tw.mode < 0) return; const t = e.touches[0];
+    if (tw.mode === 0) { const dx = Math.abs(t.clientX - tw.x), dy = Math.abs(t.clientY - tw.y);
+      if (dx > 10 && dx > dy * 1.6 && e.cancelable) { tw.mode = 1; grab(t); }
+      else if (dy > 8 || dx > 10) { tw.mode = -1; return; } else return; }
+    e.preventDefault(); show(jFrom(t)); }, {passive: false});
+  const tEnd = e => { if (!tw) return; const m = tw.mode, t = e.changedTouches[0]; tw = null;
+    if (m === 1) release(); else if (m === 0 && e.type === 'touchend' && t) { grab(t); release(); } };   // a plain tap peeks at that hour, then glides back
+  wrap.addEventListener('touchend', tEnd); wrap.addEventListener('touchcancel', tEnd);
 }
 function openPanel(title, html, ch){
   $('#dayTitle').textContent = title; $('#dayBody').innerHTML = html;
