@@ -49,11 +49,12 @@ h2{font-size:14px;font-weight:500;color:var(--soft);margin:0 0 8px}
 .card{background:var(--panel);border-radius:18px;padding:14px;margin-top:12px}
 .hours{display:flex;overflow-x:auto;scroll-snap-type:x mandatory;gap:4px;margin:0 -6px;padding-bottom:4px;scrollbar-width:none}
 .hours::-webkit-scrollbar{display:none}
-.hr{flex:none;width:58px;scroll-snap-align:start;display:grid;justify-items:center;gap:4px;padding:6px 0;border-radius:12px}
+.hr{flex:none;width:62px;scroll-snap-align:start;display:grid;justify-items:center;gap:4px;padding:6px 0;border-radius:12px}
 .hr.on{background:rgba(255,255,255,.12)}
 .hr b{font-weight:500;font-size:17px}
 .hr small,.pp{font-size:13px;color:var(--cold);font-weight:500;min-height:18px}
 .hr .t{font-size:14px;color:var(--soft)}
+.hr small.fl{color:var(--soft);font-weight:400;font-size:12px;min-height:0;margin-top:-4px;white-space:nowrap}
 .ic{width:30px;height:30px;display:block}
 .days{display:grid}
 .day{display:grid;grid-template-columns:4.2em 34px 3em 2.6em minmax(0,1fr) 2.6em 10px;align-items:center;gap:8px;min-height:50px;border-top:1px solid var(--line);width:100%;text-align:left;padding:0 4px;border-radius:10px}
@@ -120,13 +121,12 @@ h2{font-size:14px;font-weight:500;color:var(--soft);margin:0 0 8px}
 .scrub .dot{position:absolute;width:12px;height:12px;margin:-6px 0 0 -6px;border-radius:50%;border:2px solid #fff}
 .scrub .tip{position:absolute;top:0;background:#fff;color:#0b1430;border-radius:10px;padding:4px 10px;font-size:14px;font-weight:500;white-space:nowrap;transform:translateX(-50%);box-shadow:0 2px 10px rgba(0,0,0,.25)}
 .scrub .tip span{color:#4b5a78;font-weight:400}
-.hrow{display:grid;grid-template-columns:4.4em 30px minmax(0,1fr) minmax(0,1.5fr);align-items:center;gap:6px;min-height:44px;border-top:1px solid rgba(255,255,255,.1);font-variant-numeric:tabular-nums}
+.hrow{display:grid;grid-template-columns:4.4em 30px minmax(0,1fr) minmax(0,1fr) minmax(0,1.5fr);align-items:center;gap:6px;min-height:44px;border-top:1px solid rgba(255,255,255,.1);font-variant-numeric:tabular-nums}
 .hrow.head{min-height:30px;color:var(--soft);font-size:13px;border-top:0}
 .hrow.past{opacity:.45}
 .hrow.nowrow{background:rgba(255,255,255,.08);border-radius:8px}
 .hrow .ic{width:26px;height:26px}
 .hrow .fl{color:var(--soft)}
-.hrow .tf{display:grid;line-height:1.25;padding:3px 0}.hrow .tf .fl{font-size:13px}
 .hrow .rn{color:var(--cold);white-space:nowrap}
 .trow{display:grid;grid-template-columns:4.6em repeat(3,minmax(0,1fr));gap:6px;min-height:40px;align-items:center;border-top:1px solid rgba(255,255,255,.1);font-variant-numeric:tabular-nums}
 .trow.head{min-height:28px;color:var(--soft);font-size:13px;border-top:0}
@@ -1382,7 +1382,7 @@ function render(){
   const c = d.current, [word] = wmo(c.weather_code), dl = d.daily;
   const h0 = d.hourly.time.findIndex(t => t.slice(0,13) === c.time.slice(0,13)); d._h = Math.max(0, h0);
   const hours = d.hourly.time.slice(d._h, d._h + 25).map((t,k) => { const i = d._h + k, pp = d.hourly.precipitation_probability[i];
-    return `<div class="hr${k?'':' on'}"><span class="t">${k ? hh(t) : 'Now'}</span>${icon(d.hourly.weather_code[i], d.hourly.is_day[i])}<small>${pp >= 10 ? pp+'%' : ''}</small><b>${r(k ? d.hourly.temperature_2m[i] : c.temperature_2m)}°</b></div>`; }).join('');
+    return `<div class="hr${k?'':' on'}"><span class="t">${k ? hh(t) : 'Now'}</span>${icon(d.hourly.weather_code[i], d.hourly.is_day[i])}<small>${pp >= 10 ? pp+'%' : ''}</small><b>${r(k ? d.hourly.temperature_2m[i] : c.temperature_2m)}°</b><small class="fl">feels ${r(k ? d.hourly.apparent_temperature[i] : c.apparent_temperature)}°</small></div>`; }).join('');
   const lo = Math.min(...dl.temperature_2m_min), hi = Math.max(...dl.temperature_2m_max), span = Math.max(1, hi - lo);
   const days = dl.time.map((t,i) => { const a = (dl.temperature_2m_min[i]-lo)/span*100, b = (dl.temperature_2m_max[i]-lo)/span*100, pp = dl.precipitation_probability_max[i];
     const dot = i === 0 ? `<em style="left:${((c.temperature_2m-lo)/span*100).toFixed(1)}%"></em>` : '';
@@ -1513,7 +1513,7 @@ function openDay(i){
   // the list skips hours already gone; the chart still has them
   const rows = own.filter(k => H.time[k].slice(0,13) >= nowKey).map(k => { const tm = H.time[k], p = H.precipitation_probability[k], amt = H.precipitation[k];
     const cls = tm.slice(0,13) === nowKey ? ' nowrow' : '';
-    return `<div class="hrow${cls}"><span>${tm.slice(0,13) === nowKey ? 'Now' : hh(tm)}</span>${icon(H.weather_code[k], H.is_day[k])}<span class="tf"><b style="font-weight:500">${r(H.temperature_2m[k])}°</b><span class="fl">feels ${r(H.apparent_temperature[k])}°</span></span><span class="rn">${p}%${amt > 0 ? ' · ' + amt.toFixed(dec) + ' ' + pu() : ''}</span></div>`; }).join('');
+    return `<div class="hrow${cls}"><span>${tm.slice(0,13) === nowKey ? 'Now' : hh(tm)}</span>${icon(H.weather_code[k], H.is_day[k])}<b style="font-weight:500">${r(H.temperature_2m[k])}°</b><span class="fl">${r(H.apparent_temperature[k])}°</span><span class="rn">${p}%${amt > 0 ? ' · ' + amt.toFixed(dec) + ' ' + pu() : ''}</span></div>`; }).join('');
   openPanel(i === 0 ? 'Today, ' + shortDate : i === 1 ? 'Tomorrow, ' + shortDate : longDate(date), `
     <div class="dsum">${icon(dl.weather_code[i])}<div><b>${esc(wmo(dl.weather_code[i])[0])}</b><span>High ${r(dl.temperature_2m_max[i])}° · Low ${r(dl.temperature_2m_min[i])}°</span></div></div>
     <div class="facts">
@@ -1525,7 +1525,7 @@ function openDay(i){
       <div class="fact"><small>Sunset</small><b>${hm(dl.sunset[i])}</b></div>
     </div>
     ${chartBlock(leg('var(--warm)', 'Temperature') + leg('repeating-linear-gradient(90deg,#fff 0 4px,transparent 4px 7px)', 'Feels like') + leg('var(--cold)', 'Rain chance', 'height:8px'))}
-    <div class="hrow head"><span>Time</span><span></span><span>Temp</span><span>Rain</span></div>
+    <div class="hrow head"><span>Time</span><span></span><span>Temp</span><span>Feels</span><span>Rain</span></div>
     ${rows}`,
     {n: idx.length, unit: '°', lines: [{arr: t, color: '#ffb347', w: 2.6}, {arr: f, color: '#ffffff', w: 1.8, dash: '4 3', op: .85, dotColor: '#0b1430'}],
      bars: {arr: pp, max: 100, color: '#8fd3ff'}, tick: j => hh(H.time[idx[j]]), restJ: i === 0 ? mins(d.current.time) / 60 : null,
