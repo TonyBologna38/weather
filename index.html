@@ -120,12 +120,13 @@ h2{font-size:14px;font-weight:500;color:var(--soft);margin:0 0 8px}
 .scrub .dot{position:absolute;width:12px;height:12px;margin:-6px 0 0 -6px;border-radius:50%;border:2px solid #fff}
 .scrub .tip{position:absolute;top:0;background:#fff;color:#0b1430;border-radius:10px;padding:4px 10px;font-size:14px;font-weight:500;white-space:nowrap;transform:translateX(-50%);box-shadow:0 2px 10px rgba(0,0,0,.25)}
 .scrub .tip span{color:#4b5a78;font-weight:400}
-.hrow{display:grid;grid-template-columns:4.4em 30px minmax(0,1fr) minmax(0,1fr) minmax(0,1.5fr);align-items:center;gap:6px;min-height:44px;border-top:1px solid rgba(255,255,255,.1);font-variant-numeric:tabular-nums}
+.hrow{display:grid;grid-template-columns:4.4em 30px minmax(0,1fr) minmax(0,1.5fr);align-items:center;gap:6px;min-height:44px;border-top:1px solid rgba(255,255,255,.1);font-variant-numeric:tabular-nums}
 .hrow.head{min-height:30px;color:var(--soft);font-size:13px;border-top:0}
 .hrow.past{opacity:.45}
 .hrow.nowrow{background:rgba(255,255,255,.08);border-radius:8px}
 .hrow .ic{width:26px;height:26px}
 .hrow .fl{color:var(--soft)}
+.hrow .tf{display:grid;line-height:1.25;padding:3px 0}.hrow .tf .fl{font-size:13px}
 .hrow .rn{color:var(--cold);white-space:nowrap}
 .trow{display:grid;grid-template-columns:4.6em repeat(3,minmax(0,1fr));gap:6px;min-height:40px;align-items:center;border-top:1px solid rgba(255,255,255,.1);font-variant-numeric:tabular-nums}
 .trow.head{min-height:28px;color:var(--soft);font-size:13px;border-top:0}
@@ -1395,7 +1396,7 @@ function render(){
     <section class="hero">${sc.html}
       <div class="now"><div class="temp">${r(c.temperature_2m)}<sup>°</sup></div>
       <div class="cond">${demo ? 'Preview: ' + esc(demo.p.name) : esc(word)}</div>
-      <div class="sub">↑ ${r(dl.temperature_2m_max[0])}° / ↓ ${r(dl.temperature_2m_min[0])}°<br>Feels like ${r(c.apparent_temperature)}°</div></div>
+      <div class="sub">↑ ${r(dl.temperature_2m_max[0])}° / ↓ ${r(dl.temperature_2m_min[0])}°<br><span class="arrow" style="transform:rotate(${c.wind_direction_10m + 180}deg)">↑</span> Wind ${r(c.wind_speed_10m)} ${sp()} from the ${compass(c.wind_direction_10m)}<br>Feels like ${r(c.apparent_temperature)}°</div></div>
     </section>
     <div class="cols"><div>
     <section class="card"><h2>Next 24 hours</h2><div class="hours" tabindex="0" aria-label="Hourly forecast">${hours}</div></section>
@@ -1512,7 +1513,7 @@ function openDay(i){
   // the list skips hours already gone; the chart still has them
   const rows = own.filter(k => H.time[k].slice(0,13) >= nowKey).map(k => { const tm = H.time[k], p = H.precipitation_probability[k], amt = H.precipitation[k];
     const cls = tm.slice(0,13) === nowKey ? ' nowrow' : '';
-    return `<div class="hrow${cls}"><span>${tm.slice(0,13) === nowKey ? 'Now' : hh(tm)}</span>${icon(H.weather_code[k], H.is_day[k])}<b style="font-weight:500">${r(H.temperature_2m[k])}°</b><span class="fl">${r(H.apparent_temperature[k])}°</span><span class="rn">${p}%${amt > 0 ? ' · ' + amt.toFixed(dec) + ' ' + pu() : ''}</span></div>`; }).join('');
+    return `<div class="hrow${cls}"><span>${tm.slice(0,13) === nowKey ? 'Now' : hh(tm)}</span>${icon(H.weather_code[k], H.is_day[k])}<span class="tf"><b style="font-weight:500">${r(H.temperature_2m[k])}°</b><span class="fl">feels ${r(H.apparent_temperature[k])}°</span></span><span class="rn">${p}%${amt > 0 ? ' · ' + amt.toFixed(dec) + ' ' + pu() : ''}</span></div>`; }).join('');
   openPanel(i === 0 ? 'Today, ' + shortDate : i === 1 ? 'Tomorrow, ' + shortDate : longDate(date), `
     <div class="dsum">${icon(dl.weather_code[i])}<div><b>${esc(wmo(dl.weather_code[i])[0])}</b><span>High ${r(dl.temperature_2m_max[i])}° · Low ${r(dl.temperature_2m_min[i])}°</span></div></div>
     <div class="facts">
@@ -1524,7 +1525,7 @@ function openDay(i){
       <div class="fact"><small>Sunset</small><b>${hm(dl.sunset[i])}</b></div>
     </div>
     ${chartBlock(leg('var(--warm)', 'Temperature') + leg('repeating-linear-gradient(90deg,#fff 0 4px,transparent 4px 7px)', 'Feels like') + leg('var(--cold)', 'Rain chance', 'height:8px'))}
-    <div class="hrow head"><span>Time</span><span></span><span>Temp</span><span>Feels</span><span>Rain</span></div>
+    <div class="hrow head"><span>Time</span><span></span><span>Temp</span><span>Rain</span></div>
     ${rows}`,
     {n: idx.length, unit: '°', lines: [{arr: t, color: '#ffb347', w: 2.6}, {arr: f, color: '#ffffff', w: 1.8, dash: '4 3', op: .85, dotColor: '#0b1430'}],
      bars: {arr: pp, max: 100, color: '#8fd3ff'}, tick: j => hh(H.time[idx[j]]), restJ: i === 0 ? mins(d.current.time) / 60 : null,
