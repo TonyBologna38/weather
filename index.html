@@ -49,12 +49,11 @@ h2{font-size:14px;font-weight:500;color:var(--soft);margin:0 0 8px}
 .card{background:var(--panel);border-radius:18px;padding:14px;margin-top:12px}
 .hours{display:flex;overflow-x:auto;scroll-snap-type:x mandatory;gap:4px;margin:0 -6px;padding-bottom:4px;scrollbar-width:none}
 .hours::-webkit-scrollbar{display:none}
-.hr{flex:none;width:62px;scroll-snap-align:start;display:grid;justify-items:center;gap:4px;padding:6px 0;border-radius:12px}
+.hr{flex:none;width:58px;scroll-snap-align:start;display:grid;justify-items:center;gap:4px;padding:6px 0;border-radius:12px}
 .hr.on{background:rgba(255,255,255,.12)}
 .hr b{font-weight:500;font-size:17px}
 .hr small,.pp{font-size:13px;color:var(--cold);font-weight:500;min-height:18px}
 .hr .t{font-size:14px;color:var(--soft)}
-.hr small.fl{color:var(--soft);font-weight:400;font-size:12px;min-height:0;margin-top:-4px;white-space:nowrap}
 .ic{width:30px;height:30px;display:block}
 .days{display:grid}
 .day{display:grid;grid-template-columns:4.2em 34px 3em 2.6em minmax(0,1fr) 2.6em 10px;align-items:center;gap:8px;min-height:50px;border-top:1px solid var(--line);width:100%;text-align:left;padding:0 4px;border-radius:10px}
@@ -119,7 +118,7 @@ h2{font-size:14px;font-weight:500;color:var(--soft);margin:0 0 8px}
 .scrub.on{opacity:1;transition:opacity .08s}
 .scrub .sl{position:absolute;top:36px;bottom:24px;width:2px;margin-left:-1px;background:rgba(255,255,255,.85);border-radius:1px}
 .scrub .dot{position:absolute;width:12px;height:12px;margin:-6px 0 0 -6px;border-radius:50%;border:2px solid #fff}
-.scrub .tip{position:absolute;top:0;background:#fff;color:#0b1430;border-radius:10px;padding:4px 10px;font-size:14px;font-weight:500;white-space:nowrap;transform:translateX(-50%);box-shadow:0 2px 10px rgba(0,0,0,.25)}
+.scrub .tip{position:absolute;top:0;text-align:center;line-height:1.3;background:#fff;color:#0b1430;border-radius:10px;padding:4px 10px;font-size:14px;font-weight:500;white-space:nowrap;transform:translateX(-50%);box-shadow:0 2px 10px rgba(0,0,0,.25)}
 .scrub .tip span{color:#4b5a78;font-weight:400}
 .hrow{display:grid;grid-template-columns:4.4em 30px minmax(0,1fr) minmax(0,1fr) minmax(0,1.5fr);align-items:center;gap:6px;min-height:44px;border-top:1px solid rgba(255,255,255,.1);font-variant-numeric:tabular-nums}
 .hrow.head{min-height:30px;color:var(--soft);font-size:13px;border-top:0}
@@ -258,10 +257,10 @@ const icon = (code, day=1) => `<svg class="ic" role="img" aria-label="${esc(wmo(
 
 // times come back in the place's own local time as "YYYY-MM-DDTHH:MM"
 // 24-hour (military) time: 0600, 1430, 0000
-const hh = t => t.slice(11,13) + '00';
-const hm = t => t.slice(11,13) + t.slice(14,16);
+const hh = t => t.slice(11,13) + ':00';
+const hm = t => t.slice(11,13) + ':' + t.slice(14,16);
 const mins = t => +t.slice(11,13) * 60 + +t.slice(14,16);
-const clock = m => { m = ((Math.round(m / 5) * 5) % 1440 + 1440) % 1440; return String(Math.floor(m / 60)).padStart(2,'0') + String(m % 60).padStart(2,'0'); };
+const clock = m => { m = ((Math.round(m / 5) * 5) % 1440 + 1440) % 1440; return String(Math.floor(m / 60)).padStart(2,'0') + ':' + String(m % 60).padStart(2,'0'); };
 const DOW = ['Sun','Mon','Tue','Wed','Thu','Fri','Sat'];
 const utcDay = d => new Date(Date.UTC(+d.slice(0,4), +d.slice(5,7)-1, +d.slice(8,10)));
 const dow = d => DOW[utcDay(d).getUTCDay()];
@@ -445,6 +444,8 @@ function person(o, w, L, tint, opt = {}){
   const glove = L('#2f2f2f'), hand = o.gloves ? glove : skin;
   // she stays still; her clothes move. wa = how hard the wind is, gw = how gusty
   const wa = clamp((w.wind - 5) / 30, 0, 1), gw = clamp((w.gust - w.wind) / 20, 0, 1), breezy = w.wind >= 6;
+  // loose ends stream out behind; a camper turned to face downwind has the wind at their back, so those are left off
+  const tails = breezy && !opt.flip;
   const fl = (extra = '') => ` class="flap" style="--fd:${clamp(.95 - w.wind/50 - gw*.15, .16, .9).toFixed(2)}s;--fa:${(3 + wa*11 + gw*6).toFixed(1)}deg${extra}"`;
   const snowy = w.snow > 0, sn = '#ffffff', snOp = (.75 + w.snow*.2).toFixed(2), snT = .8 + w.snow*1.8;
   // deep-cold gear: thicker legs, and brighter tints for the fur ruff, the scarf and the blanket so they read against the dark shapes
@@ -481,13 +482,13 @@ function person(o, w, L, tint, opt = {}){
   s += pac(284, `<path d="M272 241h12v7q0 4-4 4h-11q-2 0-1-3q1-3 4-4z" fill="${boot}"/><rect x="266" y="250.5" width="18" height="2.5" rx="1.2" fill="${sole}"/>`);
   if (o.boots) s += `<path d="M275 243l4 -1M274.4 245.4l4.4 -1" stroke="${L('#d8c9a8')}" stroke-width=".7"/>`;
   // wind tugs at the shorts/pant hem; snow settles on her lap and boots
-  if (breezy && o.shorts) s += `<g${fl()}><path d="M300 222.6l${(3 + wa*4).toFixed(1)} 1.4l-1 ${(7 + wa*2).toFixed(1)}l-3 -1z" fill="${pantsD}"/></g>`;
+  if (tails && o.shorts) s += `<g${fl()}><path d="M300 222.6l${(3 + wa*4).toFixed(1)} 1.4l-1 ${(7 + wa*2).toFixed(1)}l-3 -1z" fill="${pantsD}"/></g>`;
   if (snowy) s += `<path d="M311.6 ${226.6 - snT}L283 ${216 - snT}Q280 216 279 219L283 217.6L311.8 227.6Z" fill="${sn}" opacity="${snOp}"/><path d="M267 ${249 - snT*.6}q3 -2.6 8 -2.4l-.4 1.6q-4 .2 -7.6 2z" fill="${sn}" opacity="${snOp}"/>`;
   // upper body (she sits still; only the fabric moves)
   let u = '';
   const pw = (o.parka ? 3.2 : o.puffy ? 1.6 : 0) + (you ? 2 : 0);
   // jacket or shirt tail behind her, streaming out in the wind
-  if (breezy) u += `<g${fl()}><path d="M319.4 225.6Q${(322 + wa*2.4).toFixed(1)} 226 ${(323.4 + wa*4).toFixed(1)} ${(228.6 - wa).toFixed(1)}Q${(323.6 + wa*3.6).toFixed(1)} ${(232.6 - wa*.6).toFixed(1)} 320.6 234.4Q319.6 234.6 319.4 233Z" fill="${topD}"/></g>`;
+  if (tails) u += `<g${fl()}><path d="M319.4 225.6Q${(322 + wa*2.4).toFixed(1)} 226 ${(323.4 + wa*4).toFixed(1)} ${(228.6 - wa).toFixed(1)}Q${(323.6 + wa*3.6).toFixed(1)} ${(232.6 - wa*.6).toFixed(1)} 320.6 234.4Q319.6 234.6 319.4 233Z" fill="${topD}"/></g>`;
   u += `<path d="M${303 - pw} 190Q302 184 309 184L315 184Q${321 + pw} 186 ${320 + pw} 193L${321 + pw} 227Q322 235 314 235L304 235Q${298.6 - pw} 234 ${299.6 - pw} 227Z" fill="${top}"/>`;
   u += `<path d="M${303 - pw} 190Q${300 - pw} 210 ${299.6 - pw} 227Q${298.6 - pw} 234 304 235L307 235Q303 230 304 222Q304 205 306.6 187Z" fill="#000" opacity=".14"/>`;
   u += `<path d="M309 185.4q7 -.6 10 4.4l-1.6 2q-3 -4 -8.6 -4z" fill="#fff" opacity=".16"/>`;
@@ -499,7 +500,7 @@ function person(o, w, L, tint, opt = {}){
   if (o.tier !== 'hot' && o.tier !== 'warm') u += `<path d="M303.6 186Q302 210 302.4 234" stroke="${topD}" stroke-width=".8" fill="none"/>`;
   if (o.tier === 'mild') u += `<path d="M302 186.6q5 3 10 0" stroke="${topH}" stroke-width="1.4" fill="none"/>`;
   if (o.sheen) u += `<path d="M314 194l1.5 9M316.5 207l1 7M305 210l-.6 6" stroke="#fff" stroke-width=".9" stroke-linecap="round" opacity=".3"/>`;
-  if (breezy && o.tier === 'hot') u += `<g${fl()}><path d="M313.6 189q${(3 + wa*3).toFixed(1)} 1 ${(4 + wa*5).toFixed(1)} 5l-3.6 1.6q-1 -3 -1.6 -5z" fill="${topD}"/></g>`;
+  if (tails && o.tier === 'hot') u += `<g${fl()}><path d="M313.6 189q${(3 + wa*3).toFixed(1)} 1 ${(4 + wa*5).toFixed(1)} 5l-3.6 1.6q-1 -3 -1.6 -5z" fill="${topD}"/></g>`;
   // below zero she wraps a wool blanket round her shoulders and over her knees
   if (o.blanket) { const bl = tint('#a04a38', .32), blD = tint('#5e2a22', .32), blS = tint('#e6d8ba', .4);
     u += `<path d="M302 187Q297 197 293 207L282 213.6Q273.6 214.6 273 222L274.4 236Q283 239.6 292 236.6Q301 240.6 310 237.6Q320 240.6 329.6 236Q330 212 325.4 196Q322 186 314 183.4Q307 182.6 302 187Z" fill="${bl}"/>`
@@ -511,12 +512,12 @@ function person(o, w, L, tint, opt = {}){
   // neck, hood, head and hair (head coordinates are from the standing pose, moved down by the translate below)
   let h = ''; const hooded = o.hood || o.parka;
   h += `<path d="M297 144L304 144L305 153L297 153Z" fill="${skin}"/><path d="M297 147L305 147L305 150L297 151Z" fill="#000" opacity=".12"/>`;
-  if (o.buff && breezy) h += `<g${fl()}><path d="M306 146.4L${(314 + wa*9).toFixed(1)} ${(147.6 - wa*2).toFixed(1)}L${(313 + wa*9).toFixed(1)} ${(151 - wa*1.6).toFixed(1)}L306 151.4Z" fill="${L('#8f3f32')}"/></g>`;
+  if (o.buff && tails) h += `<g${fl()}><path d="M306 146.4L${(314 + wa*9).toFixed(1)} ${(147.6 - wa*2).toFixed(1)}L${(313 + wa*9).toFixed(1)} ${(151 - wa*1.6).toFixed(1)}L306 151.4Z" fill="${L('#8f3f32')}"/></g>`;
   if (o.buff) h += `<path d="M295 145.5h12.5v8.5q-6 2 -12.5 0z" fill="${L('#a64b3c')}"/><path d="M296 149h11M296 151.6h11" stroke="${L('#7f3529')}" stroke-width=".7"/>`;
   // the scarf: one end streams out behind her in wind (the rest goes on over the parka hood, below)
-  if (o.scarf && breezy) h += `<g${fl()}><path d="M313 147.6L${(322 + wa*10).toFixed(1)} ${(148.6 - wa*2.4).toFixed(1)}L${(321 + wa*10).toFixed(1)} ${(153.6 - wa*2).toFixed(1)}L313 153Z" fill="${scarfC}"/></g>`;
+  if (o.scarf && tails) h += `<g${fl()}><path d="M313 147.6L${(322 + wa*10).toFixed(1)} ${(148.6 - wa*2.4).toFixed(1)}L${(321 + wa*10).toFixed(1)} ${(153.6 - wa*2).toFixed(1)}L313 153Z" fill="${scarfC}"/></g>`;
   // hood: in wind it puffs out a little at the back
-  if (o.hood) h += (breezy ? `<g class="billow" style="--ba:${(.015 + wa*.04).toFixed(3)};--bd:${clamp(1.2 - w.wind/40, .35, 1.2).toFixed(2)}s;transform-origin:0% 50%"><path d="M310 124Q${(316.6 + wa*1.6).toFixed(1)} 127 ${(316.4 + wa*1.8).toFixed(1)} 135Q316 141 312.6 146L310 140Z" fill="${topD}"/></g>` : '')
+  if (o.hood) h += (tails ? `<g class="billow" style="--ba:${(.015 + wa*.04).toFixed(3)};--bd:${clamp(1.2 - w.wind/40, .35, 1.2).toFixed(2)}s;transform-origin:0% 50%"><path d="M310 124Q${(316.6 + wa*1.6).toFixed(1)} 127 ${(316.4 + wa*1.8).toFixed(1)} 135Q316 141 312.6 146L310 140Z" fill="${topD}"/></g>` : '')
     ;
   // a chin-length bob, tucked behind the ear; stays put
   if (!hooded && !you) h += `<path d="M305 127Q315 127.6 314.8 139.6Q314.6 148 311.8 151.6Q308.8 154.4 305.2 152.4Q306.8 146 305.2 139.6Z" fill="${hair}"/>`
@@ -545,8 +546,7 @@ function person(o, w, L, tint, opt = {}){
     + `<path d="M291.4 147Q288.8 138.6 290.8 131.6Q293.4 127.6 297.8 128.4Q300 135 299.4 141.4Q298.6 146.6 295 148.6Z" fill="${skin}"/>`
     + `<path d="M291.4 131.6Q295 128.6 299 129.8Q295.6 131 292.8 134.6Z" fill="${hair}"/>`
     + `<path d="M287.2 130Q291.6 126 299 127.2L298.8 129.4Q292.4 128.6 288 132Z" fill="${topD}"/>`
-    + `<path d="M299.6 120.6Q309.6 122 314 131.6" stroke="${topH}" stroke-width=".8" fill="none" opacity=".7"/>`
-    + `<g${breezy ? fl(';transform-origin:50% 0%') : ''}><path d="M291.8 139.6q-.8 4.6 .4 8.6M293.8 140.6q-.4 4 .8 7.4" stroke="${L('#cfd4d8')}" stroke-width=".6" fill="none"/><rect x="291.2" y="147.6" width="1.6" height="2.2" rx=".6" fill="${L('#2b2b2b')}"/></g>`;
+    + `<path d="M299.6 120.6Q309.6 122 314 131.6" stroke="${topH}" stroke-width=".8" fill="none" opacity=".7"/>`;
   if (o.beanie) h += `<path d="M289.6 132Q289.6 118.4 301 118Q313 118.4 313 131Z" fill="${L('#c9973f')}"/><path d="M289.4 128.4h23.8v4.4h-23.8z" fill="${L('#a87a2c')}"/>`
     + [294,298,302,306,310].map(x => `<path d="M${x} 120.6v7.4" stroke="${L('#b0852f')}" stroke-width=".7"/>`).join('');
   // a Santa hat in December, the tip flopping back behind her
@@ -609,7 +609,7 @@ function person(o, w, L, tint, opt = {}){
   }
   // rain runs off the hood, elbow, knee, jacket hem and pack; heavier rain, more and faster drips
   if (w.rain > 0) {
-    const spots = [[295.4, 171.6], [282.4, 223], [318.6, 236], [301.6, 214.6], [300.6, 236.4], [276, 225]];
+    const spots = [[321, 182], [282.4, 223], [318.6, 236], [301.6, 214.6], [300.6, 236.4], [276, 225]];
     const n = Math.min(spots.length, 2 + Math.round(w.rain * 5)), dd = clamp(1.7 - w.rain * .8, .7, 1.7);
     u += spots.slice(0, n).map(([x, y], i) => `<ellipse class="drip" style="--dd:${(dd + i*.13).toFixed(2)}s;animation-delay:-${(i*.37).toFixed(2)}s" cx="${x}" cy="${y}" rx=".7" ry="1.1" fill="#d6e8ff"/>`).join('');
   }
@@ -845,14 +845,14 @@ function scene(d){
       f += `<path class="drift" style="--dd:${(1.1 + rnd()*.9).toFixed(2)}s;--dx:${(14 + w.wind*.6).toFixed(0)}px;animation-delay:-${(rnd()*2).toFixed(2)}s" d="M${x.toFixed(1)} ${y.toFixed(1)}q2.4 -1.8 5 0q-2.6 .5 -5 0z" fill="#fff" opacity=".55"/>`; }
     for (let i = 0; i < n; i++) { const x = rnd()*390, y = 188 + rnd()*15, len = 4 + rnd()*7 + w.wind*.25;
       f += `<path class="drift" style="--dd:${(dd*(.8 + rnd()*.4)).toFixed(2)}s;--dx:${dx.toFixed(0)}px;animation-delay:-${(rnd()*dd).toFixed(2)}s" d="M${x.toFixed(1)} ${y.toFixed(1)}q${(len/2).toFixed(1)} -1 ${len.toFixed(1)} 0" stroke="#fff" stroke-width=".6" fill="none" opacity="${(.14 + rnd()*.12).toFixed(2)}"/>`; } }
-  // a canoe pulled up at the water's edge, rocking a little; faster in wind
+  // a canoe pulled up at the water's edge, rocking a little; faster in wind (moved along the shore, clear of the campers' heads)
   const hull = L('#b5533a');
   const valLake = w.occ === 'valentine';
-  if (!valLake) f += `<g${frozen ? '' : ` class="bob" style="--bb:${clamp(3.6 - w.wind/10, .9, 3.6).toFixed(2)}s"`}><path d="M281 193.4Q296 199.6 313 193.4L311 191.6Q296 195 283 191.6Z" fill="${hull}"/>`
+  if (!valLake) f += `<g transform="translate(45 0)"><g${frozen ? '' : ` class="bob" style="--bb:${clamp(3.6 - w.wind/10, .9, 3.6).toFixed(2)}s"`}><path d="M281 193.4Q296 199.6 313 193.4L311 191.6Q296 195 283 191.6Z" fill="${hull}"/>`
     + `<path d="M283 191.6Q296 195 311 191.6" stroke="${L('#e8d6b0')}" stroke-width=".8" fill="none"/><path d="M289 193.6v-1.8M296 194.4v-2M303 193.8v-1.8" stroke="${L('#6b3a28')}" stroke-width=".7"/>`
     + `<path d="M300 190.8l10 -3.6" stroke="${L('#c9a57a')}" stroke-width=".8"/><ellipse cx="310.6" cy="187" rx="2" ry=".9" transform="rotate(-20 310.6 187)" fill="${L('#c9a57a')}"/>`
     + (capOp ? `<path d="M284 191.5Q296 194.8 310 191.5Q296 193.2 284 191.5Z" fill="#fff" opacity="${capOp}"/>` : '') + `</g>`
-    + (frozen ? '' : `<g class="shim"><path d="M278 197.4h10M306 197.8h11" stroke="#fff" stroke-width=".7" opacity=".25"/></g>`);
+    + (frozen ? '' : `<g class="shim"><path d="M278 197.4h10M306 197.8h11" stroke="#fff" stroke-width=".7" opacity=".25"/></g>`) + `</g>`;
   // Valentine's Day: the canoe is away and two swans drift on the lake, necks bowed into a heart. If the lake is frozen, a heart is traced on the ice.
   if (valLake && !frozen) { const sw = tint('#f6f3ec', .8 - .4 * dark);
     f += `<g class="bob" style="--bb:4.2s"><path d="M294.8 197.6Q293.6 194.8 289 194.8Q284.4 195 282.4 193.4Q282.6 196.8 284.6 198.2L294.4 198.2ZM297.2 197.6Q298.4 194.8 303 194.8Q307.6 195 309.6 193.4Q309.4 196.8 307.4 198.2L297.6 198.2Z" fill="${sw}"/>`
@@ -919,16 +919,16 @@ function scene(d){
 
   // draws one camper: k is the size (.84 up front by the fire, .5 back by the tent), flip turns them to face right
   const camper = (look, c, x, y, k, flip, opt = {}) => { const kk = k * (look === 'you' ? 1.07 : 1);
-    const body = person(o, w, L, tint, {look, arms: c.arms, ...opt});
+    const body = person(o, w, L, tint, {look, arms: c.arms, flip, ...opt});
     return shadow(x + 6 * k * (flip ? -1 : 1), y + .5, 24 * k)
       + `<g transform="translate(${x} ${y.toFixed(1)}) scale(${flip ? -kk : kk} ${kk}) translate(-300 -253)">${rim(body, flip ? 2 * lit.x - x : x, y - 60 * k, 1.3 * k / .84)}</g>`; };
   // out on the lake in the canoe with a line in the water; when Clem comes along she sits up in the bow, just along for the ride
   { const crew = doing('fish');
     for (const [look] of crew) { const c = L(look === 'you' ? '#2c3a4c' : '#6b3a4a'), rod = look === 'you' || crew.length < 2;
-      f += `<g transform="translate(${rod ? 0 : 10} 0)"><g class="bob" style="--bb:${clamp(3.6 - w.wind/10, .9, 3.6).toFixed(2)}s"><path d="M294.6 192.6Q294 186.4 297 185.6Q300 186.4 299.6 192.6Z" fill="${c}"/><circle cx="296.6" cy="183.6" r="2" fill="${c}"/>`
+      f += `<g transform="translate(${rod ? 45 : 55} 0)"><g class="bob" style="--bb:${clamp(3.6 - w.wind/10, .9, 3.6).toFixed(2)}s"><path d="M294.6 192.6Q294 186.4 297 185.6Q300 186.4 299.6 192.6Z" fill="${c}"/><circle cx="296.6" cy="183.6" r="2" fill="${c}"/>`
         + (look === 'you' ? `<path d="M294.4 183.2h4.4l1.6 .9h-6z" fill="${c}"/>` : `<path d="M296.8 181.8q2.6 .4 2.2 4.2l-1.4 -.4z" fill="${c}"/>`)
         + (rod ? `<path d="M296 188.4L288 181" stroke="${c}" stroke-width=".7" stroke-linecap="round"/><path d="M288 181L276 176.4" stroke="${L('#c9a57a')}" stroke-width=".5" stroke-linecap="round"/><path d="M276 176.4L273.6 196" stroke="#fff" stroke-width=".3" opacity=".5"/>` : '')
-        + `</g></g>` + (rod ? `<circle cx="273.6" cy="196.4" r=".8" fill="${tint('#d8322a', .6)}"/>` : ''); } }
+        + `</g></g>` + (rod ? `<circle cx="318.6" cy="196.4" r=".8" fill="${tint('#d8322a', .6)}"/>` : ''); } }
   for (const [x, k] of [[124,1],[268,.7],[388,1.1]]) { if (x === 268 && visitor) continue; const y = gy(x) + 3; f += shadow(x, y + 1, 7*k) + `<path d="M${x-8*k} ${y}q2 -8 8 -9q7 1 8 9z" fill="${L(mix('#7c7a74', target, g*.3))}"/><path d="M${x} ${y-9*k}q7 1 8 9h-5q0 -6 -3 -9z" fill="#000" opacity=".15"/>`
     + (capOp ? `<path d="M${(x-8*k+1.6).toFixed(1)} ${(y-4.6).toFixed(1)}q2.2 -4 6.4 -4.4q5 .5 6.6 4.6q-6.4 -2.6 -13 -.2z" fill="#fff" opacity="${capOp}"/>` : ''); }
   // firewood stack
@@ -1382,7 +1382,7 @@ function render(){
   const c = d.current, [word] = wmo(c.weather_code), dl = d.daily;
   const h0 = d.hourly.time.findIndex(t => t.slice(0,13) === c.time.slice(0,13)); d._h = Math.max(0, h0);
   const hours = d.hourly.time.slice(d._h, d._h + 25).map((t,k) => { const i = d._h + k, pp = d.hourly.precipitation_probability[i];
-    return `<div class="hr${k?'':' on'}"><span class="t">${k ? hh(t) : 'Now'}</span>${icon(d.hourly.weather_code[i], d.hourly.is_day[i])}<small>${pp >= 10 ? pp+'%' : ''}</small><b>${r(k ? d.hourly.temperature_2m[i] : c.temperature_2m)}°</b><small class="fl">feels ${r(k ? d.hourly.apparent_temperature[i] : c.apparent_temperature)}°</small></div>`; }).join('');
+    return `<div class="hr${k?'':' on'}"><span class="t">${k ? hh(t) : 'Now'}</span>${icon(d.hourly.weather_code[i], d.hourly.is_day[i])}<small>${pp >= 10 ? pp+'%' : ''}</small><b>${r(k ? d.hourly.temperature_2m[i] : c.temperature_2m)}°</b></div>`; }).join('');
   const lo = Math.min(...dl.temperature_2m_min), hi = Math.max(...dl.temperature_2m_max), span = Math.max(1, hi - lo);
   const days = dl.time.map((t,i) => { const a = (dl.temperature_2m_min[i]-lo)/span*100, b = (dl.temperature_2m_max[i]-lo)/span*100, pp = dl.precipitation_probability_max[i];
     const dot = i === 0 ? `<em style="left:${((c.temperature_2m-lo)/span*100).toFixed(1)}%"></em>` : '';
@@ -1514,6 +1514,9 @@ function openDay(i){
   const rows = own.filter(k => H.time[k].slice(0,13) >= nowKey).map(k => { const tm = H.time[k], p = H.precipitation_probability[k], amt = H.precipitation[k];
     const cls = tm.slice(0,13) === nowKey ? ' nowrow' : '';
     return `<div class="hrow${cls}"><span>${tm.slice(0,13) === nowKey ? 'Now' : hh(tm)}</span>${icon(H.weather_code[k], H.is_day[k])}<b style="font-weight:500">${r(H.temperature_2m[k])}°</b><span class="fl">${r(H.apparent_temperature[k])}°</span><span class="rn">${p}%${amt > 0 ? ' · ' + amt.toFixed(dec) + ' ' + pu() : ''}</span></div>`; }).join('');
+  // will it rain here? the stretch of hours still to come with a 40%+ chance
+  const wetK = own.filter(k => H.time[k].slice(0,13) >= nowKey && H.precipitation_probability[k] >= 40), here = esc(places[cur]?.name || 'here');
+  const rainLine = `<div class="tip2">${wetK.length ? `Rain likely in ${here} from about ${hh(H.time[wetK[0]])} to ${hh(H.time[wetK[wetK.length - 1]].slice(0,11) + String(+H.time[wetK[wetK.length - 1]].slice(11,13) + 1).padStart(2, '0'))}, up to ${Math.max(...wetK.map(k => H.precipitation_probability[k]))}% chance.` : `No rain expected in ${here}${i === 0 ? ' for the rest of today' : ''}.`}</div>`;
   openPanel(i === 0 ? 'Today, ' + shortDate : i === 1 ? 'Tomorrow, ' + shortDate : longDate(date), `
     <div class="dsum">${icon(dl.weather_code[i])}<div><b>${esc(wmo(dl.weather_code[i])[0])}</b><span>High ${r(dl.temperature_2m_max[i])}° · Low ${r(dl.temperature_2m_min[i])}°</span></div></div>
     <div class="facts">
@@ -1524,12 +1527,13 @@ function openDay(i){
       <div class="fact"><small>Sunrise</small><b>${hm(dl.sunrise[i])}</b></div>
       <div class="fact"><small>Sunset</small><b>${hm(dl.sunset[i])}</b></div>
     </div>
+    ${rainLine}
     ${chartBlock(leg('var(--warm)', 'Temperature') + leg('repeating-linear-gradient(90deg,#fff 0 4px,transparent 4px 7px)', 'Feels like') + leg('var(--cold)', 'Rain chance', 'height:8px'))}
     <div class="hrow head"><span>Time</span><span></span><span>Temp</span><span>Feels</span><span>Rain</span></div>
     ${rows}`,
     {n: idx.length, unit: '°', lines: [{arr: t, color: '#ffb347', w: 2.6}, {arr: f, color: '#ffffff', w: 1.8, dash: '4 3', op: .85, dotColor: '#0b1430'}],
      bars: {arr: pp, max: 100, color: '#8fd3ff'}, tick: j => hh(H.time[idx[j]]), restJ: i === 0 ? mins(d.current.time) / 60 : null,
-     tip: j => `${clock(j * 60)} &nbsp;${r(at(t, j))}° <span>· feels ${r(at(f, j))}°${at(pp, j) >= 5 ? ' · rain ' + r(at(pp, j)) + '%' : ''}</span>`});
+     tip: j => `${clock(j * 60)} &nbsp;${r(at(t, j))}°<br><span>feels ${r(at(f, j))}°${at(pp, j) >= 5 ? ' · rain ' + r(at(pp, j)) + '%' : ''}</span>`});
 }
 
 /* ---------- more about each tile ---------- */
@@ -1646,7 +1650,7 @@ async function load(force){
     ]);
     w.aqi = a?.current?.us_aqi ?? null; w.aq = a;
     const t = new Date(); w._ms = t.getTime();
-    w._at = String(t.getHours()).padStart(2,'0') + String(t.getMinutes()).padStart(2,'0');
+    w._at = String(t.getHours()).padStart(2,'0') + ':' + String(t.getMinutes()).padStart(2,'0');
     data = w; store.set(key, w);
     if (app) try { app.refresh(); } catch {}   // the widget picks up the fresh forecast too
   } catch (e) { /* keep whatever we had */ }
