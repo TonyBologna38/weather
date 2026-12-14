@@ -1515,11 +1515,13 @@ function openDay(i){
   const idx = own.concat(own.length && own[own.length - 1] + 1 < H.time.length ? [own[own.length - 1] + 1] : []);
   const dec = unit === 'F' ? 2 : 1, nowKey = d.current.time.slice(0,13);
   const shortDate = longDate(date).split(', ').slice(1).join(', ');
-  const t = idx.map(k => H.temperature_2m[k]), f = idx.map(k => H.apparent_temperature[k]), pp = idx.map(k => H.precipitation_probability[k]);
+  const t = idx.map(k => H.temperature_2m[k]), f = idx.map(k => H.apparent_temperature[k]), pp = idx.map(k => H.precipitation_probability[k]), am = idx.map(k => H.precipitation[k] || 0);
+  // rain amount, left out when it rounds to nothing
+  const rainAmt = v => +v.toFixed(dec) > 0 ? " · " + v.toFixed(dec) + " " + pu() : "";
   // the list skips hours already gone; the chart still has them
   const rows = own.filter(k => H.time[k].slice(0,13) >= nowKey).map(k => { const tm = H.time[k], p = H.precipitation_probability[k], amt = H.precipitation[k];
     const cls = tm.slice(0,13) === nowKey ? ' nowrow' : '';
-    return `<div class="hrow${cls}"><span>${tm.slice(0,13) === nowKey ? 'Now' : hh(tm)}</span>${icon(H.weather_code[k], H.is_day[k])}<b style="font-weight:500">${r(H.temperature_2m[k])}°</b><span class="fl">${r(H.apparent_temperature[k])}°</span><span class="rn">${p}%${amt > 0 ? ' · ' + amt.toFixed(dec) + ' ' + pu() : ''}</span></div>`; }).join('');
+    return `<div class="hrow${cls}"><span>${tm.slice(0,13) === nowKey ? 'Now' : hh(tm)}</span>${icon(H.weather_code[k], H.is_day[k])}<b style="font-weight:500">${r(H.temperature_2m[k])}°</b><span class="fl">${r(H.apparent_temperature[k])}°</span><span class="rn">${p}%${rainAmt(amt || 0)}</span></div>`; }).join('');
   // will it rain here? the stretch of hours still to come with a 40%+ chance
   const wetK = own.filter(k => H.time[k].slice(0,13) >= nowKey && H.precipitation_probability[k] >= 40), here = esc(places[cur]?.name || 'here');
   const rainLine = `<div class="tip2">${wetK.length ? `Rain likely in ${here} from about ${hh(H.time[wetK[0]])} to ${hh(H.time[wetK[wetK.length - 1]].slice(0,11) + String(+H.time[wetK[wetK.length - 1]].slice(11,13) + 1).padStart(2, '0'))}, up to ${Math.max(...wetK.map(k => H.precipitation_probability[k]))}% chance.` : `No rain expected in ${here}${i === 0 ? ' for the rest of today' : ''}.`}</div>`;
@@ -1539,7 +1541,7 @@ function openDay(i){
     ${rows}`,
     {n: idx.length, unit: '°', lines: [{arr: t, color: '#ffb347', w: 2.6}, {arr: f, color: '#ffffff', w: 1.8, dash: '4 3', op: .85, dotColor: '#0b1430'}],
      bars: {arr: pp, max: 100, color: '#8fd3ff'}, tick: j => hh(H.time[idx[j]]), restJ: i === 0 ? mins(d.current.time) / 60 : null,
-     tip: j => `${clock(j * 60)} &nbsp;${r(at(t, j))}°<br><span>feels ${r(at(f, j))}°${at(pp, j) >= 5 ? ' · rain ' + r(at(pp, j)) + '%' : ''}</span>`});
+     tip: j => `${clock(j * 60)} &nbsp;${r(at(t, j))}°<br><span>feels ${r(at(f, j))}°${at(pp, j) >= 5 || am[Math.round(j)] > 0 ? ' · rain ' + r(at(pp, j)) + '%' : ''}${rainAmt(am[Math.round(j)] ?? 0)}</span>`});
 }
 
 /* ---------- more about each tile ---------- */
