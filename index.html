@@ -342,7 +342,7 @@ function conditions(d){
   if (demo) { const p = demo.p, t = demo.feels;
     return finish({kind: p.kind, rain: p.rain || 0, snow: p.snow || 0, storm: p.kind === 'storm', fog: p.fog || 0,
       wind: demo.wind, gust: demo.wind * 1.4, cloud: p.cloud, feels: t, temp: t, spread: 3, depthCm: demo.cover ? 14 : 0,
-      recent: demo.wetg && !p.rain && !p.snow ? .8 : 0, iceRef: t, icy: !!p.icy, hail: p.hail || 0, haze: demo.smoke ? .85 : 0}); }
+      recent: demo.wetg && !p.rain && !p.snow ? .8 : 0, pud: demo.pud || 0, iceRef: t, icy: !!p.icy, hail: p.hail || 0, haze: demo.smoke ? .85 : 0}); }
   const mm = unit === 'F' ? (c.precipitation || 0) * 25.4 : (c.precipitation || 0);
   const rateLvl = clamp(Math.log10(mm * 10 + 1) / 2, 0, 1);
   const lvl = PREC[c.weather_code] != null ? Math.max(PREC[c.weather_code], rateLvl) : 0;
@@ -352,13 +352,16 @@ function conditions(d){
   const dewF = H.dew_point_2m?.[hi] != null ? toF(H.dew_point_2m[hi]) : temp - 8;
   const depthCm = (c.snow_depth ?? 0) * (d.current_units?.snow_depth === 'ft' ? 30.48 : 100);
   let recent = 0; for (let k = 0; k < 3; k++) { const i = hi - k; if (i >= 0 && /rain|storm/.test(wmo(H.weather_code[i])[1])) recent += H.precipitation[i] || 0; }
+  // rain since midnight: total and the hardest hour (mm) decide the puddles that stay until the day is over
+  let tot = 0, peak = 0; for (let i = 0; i < hi; i++) { const p = (H.precipitation[i] || 0) * (unit === "F" ? 25.4 : 1); if (toF(H.temperature_2m[i]) > 33) { tot += p; peak = Math.max(peak, p); } }
+  const pud = tot < .5 ? 0 : clamp(.15 + .85 * Math.sqrt(tot / 25) + (peak >= 8 ? .15 : 0), 0, 1);
   const pm = d.aq?.current?.pm2_5;
   return finish({kind,
     rain: kind === 'rain' || kind === 'storm' ? lvl : 0, snow: kind === 'snow' ? lvl : 0,
     storm: kind === 'storm', fog: kind === 'fog' ? (code === 48 ? .9 : .7) : 0,
     wind: toMph(c.wind_speed_10m || 0), gust: toMph(c.wind_gusts_10m || c.wind_speed_10m || 0),
     cloud: c.cloud_cover ?? cloudDef, feels: toF(c.apparent_temperature),   // clothes follow the feels-like temperature
-    temp, spread: Math.max(0, temp - dewF), depthCm, recent: clamp((unit === 'F' ? recent * 25.4 : recent) / 2.5, 0, 1),
+    temp, spread: Math.max(0, temp - dewF), depthCm, pud, recent: clamp((unit === 'F' ? recent * 25.4 : recent) / 2.5, 0, 1),
     iceRef: (toF(dl.temperature_2m_max[0]) + toF(dl.temperature_2m_min[0])) / 2, icy: [48, 56, 57, 66, 67].includes(code),
     hail: code === 96 ? .6 : code === 99 ? 1 : 0, haze: pm != null ? sstep(40, 160, pm) : d.aqi != null ? sstep(130, 260, d.aqi) : 0});
 }
@@ -1095,9 +1098,10 @@ function scene(d){
       for (let i = 0; i < n; i++) { const x = pr()*400, y = pr() < .2 ? 218 + pr()*24 : gy(x) + 1 + pr()*17, sp = `M${x.toFixed(1)} ${y.toFixed(1)}h.01`; if (i % 2) d1 += sp; else d2 += sp; }
       f += `<g stroke="#fff" stroke-width="1" stroke-linecap="round" fill="none" opacity="${Math.min(1, gk + .1).toFixed(2)}"><path class="tw" d="${d1}"/><path class="tw" style="animation-delay:-1.3s;animation-duration:1.9s" d="${d2}"/></g>`; } }
   // puddles while it rains and for a while afterwards; they skin over with ice when it is freezing
-  { const pk = Math.max(w.rain, w.wetg * .55);
+  { const pk = w.cover > .3 ? 0 : Math.max(w.rain, w.wetg * .55, w.pud || 0);
     if (pk > .1) { const icy = w.glaze > 0 || w.temp < 31, pc = mix(s2, '#ffffff', icy ? .6 : .3), po = icy ? .5 : .32;
       f += `<ellipse cx="318" cy="${(gy(318)+13).toFixed(1)}" rx="${r(16 + pk*24)}" ry="3" fill="${pc}" opacity="${po}"/><ellipse cx="226" cy="${(gy(226)+14).toFixed(1)}" rx="${r(8 + pk*12)}" ry="2" fill="${pc}" opacity="${po}"/>`
+        + [[110, .45], [388, .7]].filter(([, k]) => pk > k).map(([x]) => `<ellipse cx="${x}" cy="${(gy(x)+16).toFixed(1)}" rx="${r(6 + pk*9)}" ry="1.7" fill="${pc}" opacity="${po}"/>`).join("")
         + (icy ? `<path d="M306 ${(gy(318)+12.4).toFixed(1)}l8 1.4l6 -1.6l7 1.2" stroke="${mix(pc, deep, .4)}" stroke-width=".4" fill="none"/>` : ''); } }
   // the hiker
   // up front: whoever is on the log by the fire (one of them, both side by side, or nobody), facing right toward the fire
@@ -1437,7 +1441,7 @@ function drawChart(){
   const u = ch.unit ?? '';
   g += `<text x="${L - 6}" y="${y(hi) + 4}" text-anchor="end">${r(hi)}${u}</text><text x="${L - 6}" y="${y(lo) + 4}" text-anchor="end">${r(lo)}${u}</text>`;
   const step = W < 420 ? 6 : 3;
-  for (let j = 0; j < n; j++) if (j % step === 0) g += `<text x="${x(j).toFixed(1)}" y="${Ht - 6}" text-anchor="middle">${ch.tick(j)}</text>`;
+  for (let j = 0; j < n; j++) if (j % step === 0) g += x(j) > W - 26 ? `<text x="${W - 2}" y="${Ht - 6}" text-anchor="end">${ch.tick(j)}</text>` : `<text x="${x(j).toFixed(1)}" y="${Ht - 6}" text-anchor="middle">${ch.tick(j)}</text>`;
   for (const l of ch.lines.slice().reverse()) g += `<path d="${l.arr.map((v,j) => `${j ? 'L' : 'M'}${x(j).toFixed(1)} ${y(v).toFixed(1)}`).join('')}" stroke="${l.color}" stroke-width="${l.w ?? 2.4}" ${l.dash ? `stroke-dasharray="${l.dash}"` : ''} fill="none" stroke-linejoin="round" opacity="${l.op ?? 1}"/>`;
   s.innerHTML = g;
 }
