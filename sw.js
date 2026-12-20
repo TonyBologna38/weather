@@ -1,5 +1,5 @@
 // Keeps the app itself available offline. Forecasts are cached by the page.
-const V = 'wx-v31';
+const V = 'wx-v32';
 const SHELL = ['./', 'index.html', 'manifest.webmanifest', 'icon.svg', 'icon-192.png', 'icon-512.png'];
 // An earlier release can still be fresh in the browser's HTTP cache.
 self.addEventListener('install', e => {

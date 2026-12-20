@@ -36,6 +36,8 @@ button{background:none;border:0;cursor:pointer;padding:0}
 .hero{position:relative;height:clamp(390px,62vh,540px);margin:calc(-54px - var(--sa-top,env(safe-area-inset-top))) calc(-1*max(16px,var(--sa-left,env(safe-area-inset-left)))) 0;overflow:hidden}
 .hero svg.scene,.hero canvas.fx{position:absolute;inset:0;width:100%;height:100%}
 .hero canvas.fx{pointer-events:none}
+.hero::after{content:"";position:absolute;inset:0;pointer-events:none;background:linear-gradient(180deg,rgba(6,19,43,.39),transparent 18%),radial-gradient(ellipse 310px 280px at 3% 23%,rgba(6,22,50,.55),transparent 92%)}
+.now{z-index:1}
 .hero .fade{position:absolute;left:0;right:0;bottom:-1px;height:20%;background:linear-gradient(rgba(0,0,0,0),var(--bg));pointer-events:none}
 .now{position:absolute;left:max(20px,var(--sa-left,env(safe-area-inset-left)));right:20px;top:calc(66px + var(--sa-top,env(safe-area-inset-top)));text-shadow:0 1px 14px rgba(0,0,0,.35)}
 .temp{font-size:clamp(84px,24vw,124px);font-weight:300;line-height:.9;letter-spacing:-.04em}
@@ -153,7 +155,7 @@ h2{font-size:14px;font-weight:500;color:var(--soft);margin:0 0 8px}
 .billow{transform-box:fill-box;transform-origin:50% 0%;animation:billow var(--bd,1.6s) ease-in-out infinite alternate}
 @keyframes billow{from{transform:scaleY(calc(1 - var(--ba,.02)))}to{transform:scaleY(calc(1 + var(--ba,.02)))}}
 .flick{transform-box:fill-box;transform-origin:50% 100%;animation:flick var(--fk,.45s) ease-in-out infinite alternate}
-@keyframes flick{0%{transform:scale(1,.86) skewX(-4deg)}100%{transform:scale(.92,1.12) skewX(5deg)}}
+@keyframes flick{0%{transform:scale(1,.87) skewX(-4deg)}37%{transform:scale(.92,1.05) skewX(3deg)}65%{transform:scale(1,.97) skewX(-2deg)}100%{transform:scale(.89,1.11) skewX(5deg)}}
 .glowf{animation:glowf .7s ease-in-out infinite alternate}
 @keyframes glowf{from{opacity:var(--g1,.5)}to{opacity:var(--g2,.75)}}
 .steam{animation:steam 2.4s ease-out infinite}
@@ -163,14 +165,18 @@ h2{font-size:14px;font-weight:500;color:var(--soft);margin:0 0 8px}
 @keyframes pulse{from{opacity:.14}to{opacity:.3}}
 .tw{animation:tw 2.6s ease-in-out infinite alternate}
 @keyframes tw{from{opacity:.25}to{opacity:1}}
+.headTurn{transform-box:fill-box;transform-origin:50% 90%;animation:glance ease-in-out infinite}
+@keyframes glance{0%,36%,100%{transform:rotate(0)}44%,56%{transform:rotate(-6deg)}70%,82%{transform:rotate(2deg)}}
+.ripple{opacity:.44;animation:ripple linear infinite}
+@keyframes ripple{0%,100%{opacity:0}45%{opacity:.83}100%{transform:translate(6px,1px)}}
 .shim{animation:shim 7s ease-in-out infinite alternate}
-@keyframes shim{to{transform:translateX(14px)}}
+@keyframes shim{to{transform:translateX(1.5px)}}
 .drift{animation:drift var(--dd,4s) linear infinite}
 @keyframes drift{0%{transform:translateX(0);opacity:0}25%,75%{opacity:1}100%{transform:translateX(var(--dx,24px));opacity:0}}
 /* something crossing the night sky: drawn where it rests, flown from off one side to off the other */
 .fly{animation:fly var(--fd,36s) linear infinite}
 @keyframes fly{from{transform:translate(-390px,16px)}to{transform:translate(200px,-14px)}}
-@media(prefers-reduced-motion:reduce){.sway,.flut,.swing,.flap,.drip,.bob,.breath,.billow,.flick,.glowf,.steam,.rays,.pulse,.tw,.shim,.spin,.drift,.fly{animation:none}}
+@media(prefers-reduced-motion:reduce){.headTurn,.ripple,.sway,.flut,.swing,.flap,.drip,.bob,.breath,.billow,.flick,.glowf,.steam,.rays,.pulse,.tw,.shim,.spin,.drift,.fly{animation:none}}
 .rim *{fill:var(--rc)!important;opacity:1!important}
 .rim [stroke]{stroke:var(--rc)!important}
 .rim [fill="none"]{fill:none!important}
@@ -438,7 +444,7 @@ function skyPal(w){
 }
 const gy = x => 246 + 5*Math.sin(x/70 + 1) + Math.max(0, x-180) * 0.035;   // ground line in scene units
 // the log is on the upwind (left) side of the fire, so the smoke always blows away from whoever sits there
-const FX = 300, FK = .84, FIRE = 352, TENT = 232;
+const FIRE = 332, seatOffset = 43, FX = FIRE - seatOffset, FK = .77, TENT = 232;
 const greyOf = w => clamp(w.cloud/100*.55 + w.rain*.25 + w.snow*.15 + (w.storm ? .2 : 0) + w.fog*.3, 0, .85);
 
 // what she wears, by how cold it feels: hot, warm, mild, cold, then frigid (under 35), bitter (under 20) and arctic (under zero)
@@ -493,9 +499,9 @@ function packSvg(o, w, L){
 // rigPose() for the other poses; opt.onlyLog draws just the empty log.
 function person(o, w, L, tint, opt = {}){
   const you = opt.look === 'you';
-  const skin = L('#e9b996'), skinS = L('#c98d6b'), hair = L(you ? '#2e231a' : '#6b4226'), hairHi = L(you ? '#5a4632' : '#9a6a3e'), hairD = L(you ? '#1c1510' : '#47291a');
-  const tc = you ? mix(o.top, '#7a5630', .62) : o.top;
-  const top = L(tc), topD = L(mix(tc, '#000000', .28)), topH = L(mix(tc, '#ffffff', .2));
+  const skin = tint('#e9b996',.36), skinS = tint('#c98d6b',.31), hair = you ? L('#2e231a') : tint('#201529',.64), hairHi = you ? L('#5a4632') : tint('#805b92',.67), hairD = L(you ? '#1c1510' : '#100e1c');
+  const tc = you ? mix(o.top, '#7a5630', .62) : mix(o.top, '#21896e', .78);
+  const top = tint(tc,.42), topD = mix(top, '#101b29', .26), topH = mix(top, '#fff4da', .13);
   const pc = you ? mix(o.shorts ? '#6f7466' : o.pants, '#2c3440', .45) : o.shorts ? '#8b7d62' : o.pants, pants = L(pc), pantsD = L(mix(pc, '#000000', .25));
   const bootC = o.boots ? '#5a3b26' : '#6d6a64', boot = L(bootC), bootD = L(mix(bootC, '#000000', .2)), sole = L('#2a211b');
   const glove = L('#2f2f2f'), hand = o.gloves ? glove : skin;
@@ -546,7 +552,10 @@ function person(o, w, L, tint, opt = {}){
   const pw = (o.parka ? 3.2 : o.puffy ? 1.6 : 0) + (you ? 2 : 0);
   // jacket or shirt tail behind her, streaming out in the wind
   if (tails) u += `<g${fl()}><path d="M319.4 225.6Q${(322 + wa*2.4).toFixed(1)} 226 ${(323.4 + wa*4).toFixed(1)} ${(228.6 - wa).toFixed(1)}Q${(323.6 + wa*3.6).toFixed(1)} ${(232.6 - wa*.6).toFixed(1)} 320.6 234.4Q319.6 234.6 319.4 233Z" fill="${topD}"/></g>`;
-  u += `<path d="M${303 - pw} 190Q302 184 309 184L315 184Q${321 + pw} 186 ${320 + pw} 193L${321 + pw} 227Q322 235 314 235L304 235Q${298.6 - pw} 234 ${299.6 - pw} 227Z" fill="${top}"/>`;
+  const jacket = `M${303 - pw} 190Q302 184 309 184L315 184Q${321 + pw} 186 ${320 + pw} 193L${321 + pw} 227Q322 235 314 235L304 235Q${298.6 - pw} 234 ${299.6 - pw} 227Z`;
+  const clipId = `coat-${opt.look}`;
+  u += `<defs><clipPath id="${clipId}"><path d="${jacket}"/></clipPath></defs><path d="${jacket}" fill="${top}"/>`;
+  u += `<g class="jacket-details" clip-path="url(#${clipId})">`;
   u += `<path d="M${303 - pw} 190Q${300 - pw} 210 ${299.6 - pw} 227Q${298.6 - pw} 234 304 235L307 235Q303 230 304 222Q304 205 306.6 187Z" fill="#000" opacity=".14"/>`;
   u += `<path d="M309 185.4q7 -.6 10 4.4l-1.6 2q-3 -4 -8.6 -4z" fill="#fff" opacity=".16"/>`;
   u += `<path d="M300 233.6Q310 236 321 232" stroke="${topD}" stroke-width="1.2" fill="none"/>`;
@@ -557,6 +566,7 @@ function person(o, w, L, tint, opt = {}){
   if (o.tier !== 'hot' && o.tier !== 'warm') u += `<path d="M303.6 186Q302 210 302.4 234" stroke="${topD}" stroke-width=".8" fill="none"/>`;
   if (o.tier === 'mild') u += `<path d="M302 186.6q5 3 10 0" stroke="${topH}" stroke-width="1.4" fill="none"/>`;
   if (o.sheen) u += `<path d="M314 194l1.5 9M316.5 207l1 7M305 210l-.6 6" stroke="#fff" stroke-width=".9" stroke-linecap="round" opacity=".3"/>`;
+  u += '</g>';
   if (tails && o.tier === 'hot') u += `<g${fl()}><path d="M313.6 189q${(3 + wa*3).toFixed(1)} 1 ${(4 + wa*5).toFixed(1)} 5l-3.6 1.6q-1 -3 -1.6 -5z" fill="${topD}"/></g>`;
   // below zero she wraps a wool blanket round her shoulders and over her knees
   if (o.blanket) { const bl = tint('#a04a38', .32), blD = tint('#5e2a22', .32), blS = tint('#e6d8ba', .4);
@@ -576,17 +586,21 @@ function person(o, w, L, tint, opt = {}){
   // hood: in wind it puffs out a little at the back
   if (o.hood) h += (tails ? `<g class="billow" style="--ba:${(.015 + wa*.04).toFixed(3)};--bd:${clamp(1.2 - w.wind/40, .35, 1.2).toFixed(2)}s;transform-origin:0% 50%"><path d="M310 124Q${(316.6 + wa*1.6).toFixed(1)} 127 ${(316.4 + wa*1.8).toFixed(1)} 135Q316 141 312.6 146L310 140Z" fill="${topD}"/></g>` : '')
     ;
-  // a chin-length bob, tucked behind the ear; stays put
-  if (!hooded && !you) h += `<path d="M305 127Q315 127.6 314.8 139.6Q314.6 148 311.8 151.6Q308.8 154.4 305.2 152.4Q306.8 146 305.2 139.6Z" fill="${hair}"/>`
-    + `<path d="M309.6 136q2 7 1 14.4M312.4 135.4q1.4 7 .4 13.6" stroke="${hairD}" stroke-width=".8" fill="none" opacity=".8"/>`;
-  // a plain head with soft shading, no face
+  if (!you && !hooded) u += `<path d="M309 161C333 159 319 194 329 212Q331 219 326 224L326 216Q323 223 316 225C324 210 309 188 309 161Z" fill="${hairD}"/><path d="M319 173C318 196 330 210 322 218Q325 209 317 193Z" fill="${hairHi}" opacity=".55"/>`;
+
+  // Keep both faces plain. The fringe follows the head.
   h += `<ellipse cx="301" cy="136.4" rx="10.3" ry="11.6" fill="${skin}"/>`
     + `<path d="M301 125Q311.4 126 311.3 136.4Q311.2 146 302 148Q307.6 141 307.4 136Q307 128 301 125Z" fill="${skinS}" opacity=".45"/>`;
   if (!hooded && you) h += `<path d="M290.6 133.6Q290 122.4 301 122Q312 122.4 312.6 133Q312.8 138 311.4 141.6L308 138.4Q307.4 133.4 301.6 131.6Q295.6 130.8 293 133Q292 134.6 291.8 137Z" fill="${hair}"/>`;   // a short crop
-  else if (!hooded) h += `<path d="M289.8 134.6Q289 122 300.8 121.6Q312.6 121.8 313.4 133Q313.6 140 311.8 146L307.6 141Q307.2 133.6 301.4 131.4Q295.6 130.6 293 133Q291.6 135.4 291.8 138.4Z" fill="${hair}"/>`
-    + `<path d="M290.4 133Q294 125.6 302.4 126.2Q296.2 128.6 293.6 135Z" fill="${hairD}" opacity=".55"/>`
-    + `<path d="M295 124.6Q303 122.4 309.8 127.4M298 123.4Q306 123.6 311 130" stroke="${hairHi}" stroke-width="1.1" fill="none" opacity=".8"/>`
-    + `<path d="M305.4 152.2q3.2 1.6 6.6 -.8" stroke="${hairHi}" stroke-width=".8" fill="none" opacity=".7"/>`;
+  else if (!hooded) {
+    h += `<g class="long-hair">
+    <path d="M289 138C284 128 296 116 304 121Q317 120 316 139L317 155L307 150L305 134Q302 131 299 129Q295 131 289 138Z" fill="${hair}"/>
+    <path d="M288 138Q287 121 303 122Q293 125 291 141Q290 147 296 154Q287 150 288 138Z" fill="${hair}"/>
+    <path d="M289 134Q291 123 301 123Q297 125 295 129L295 127Z M303 126Q310 121 314 132L310 129L311 132Z" fill="${hairHi}" opacity=".75"/>
+    <ellipse cx="308" cy="139" rx="2" ry="2.7" fill="${skin}"/>
+    </g>`;
+  }
+
   // the parka hood: a deep dome with a fur ruff round the opening and the scarf pulled up over her nose, so only a sliver of face shows
   else if (o.parka) h += `<path d="M289.2 150.4Q285.8 139 286.8 130Q288.2 117 300.8 116.2Q315.8 116 317.4 132Q318.2 143.4 313.8 153L306 156L297.2 153.4Q292.8 152.4 289.2 150.4Z" fill="${top}"/>`
     + `<path d="M305.6 117.6Q316.4 121.2 317.4 132Q318.2 143.4 313.8 153L306 156Q311.8 144 310.6 132Q309.4 123 305.6 117.6Z" fill="#000" opacity=".16"/>`
@@ -627,7 +641,7 @@ function person(o, w, L, tint, opt = {}){
   // a wide-brimmed sun hat when it is really hot
   if (o.sunhat) h += `<path d="M291.4 129Q292.6 119.6 301 119.4Q309.6 119.6 310.8 129Z" fill="${L('#d8c9a0')}"/><path d="M280.6 130.4Q301 124.4 321 130.4Q301 134.2 280.6 130.4Z" fill="${L('#c9b98a')}"/><path d="M291.6 127.4Q301 125 310.6 127.2" stroke="${L('#7a5a36')}" stroke-width="1.2" fill="none"/>`;
   if (snowy) h += `<path d="M290.4 ${125 - snT*.4}Q301 ${115 - snT} 312.6 ${123 - snT*.4}L312.4 125Q301 118.6 290.6 127Z" fill="${sn}" opacity="${snOp}"/>`;
-  u += `<g transform="translate(6.5 33)">${h}</g>`;
+  u += `<g transform="translate(6.5 33)"><g class="headTurn" style="animation-duration:${you?10.7:8.9}s;animation-delay:${you?-3.1:-1.5}s">${h}</g></g>`;
   // the loose end of the scarf hangs down her front and swings in wind
   if (o.scarf) u += `<g${breezy ? fl(';transform-origin:50% 0%') : ''}><path d="M296.2 188.6L295.2 201.6L300.4 202.2L301.6 189Z" fill="${scarfC}"/><path d="M295.6 197.6l5 .5" stroke="${scarfD}" stroke-width=".9"/><path d="M295.6 202v2.4M297.4 202.2v2.4M299.2 202.4v2.4" stroke="${scarfC}" stroke-width=".9"/></g>`;
   // near arm: hand resting on her knee, or both hands round a hot mug when it is cold
@@ -664,6 +678,7 @@ function person(o, w, L, tint, opt = {}){
       + (o.sleeves ? '' : `<path d="M301 210L310 190" stroke="${skin}" stroke-width="6.2" stroke-linecap="round"/><path d="M310 190L306.4 198" stroke="${top}" stroke-width="8" stroke-linecap="round"/>`)
       + `<path d="M310 190L301 210" stroke="#000" stroke-width="2" opacity=".1" stroke-linecap="round"/><circle cx="282.4" cy="218.6" r="3.2" fill="${hand}"/>`;
   }
+
   // rain runs off the hood, elbow, knee, jacket hem and pack; heavier rain, more and faster drips
   if (w.rain > 0) {
     const spots = [[321, 182], [282.4, 223], [318.6, 236], [301.6, 214.6], [300.6, 236.4], [276, 225]];
@@ -719,36 +734,36 @@ function rigPose(opt, P){
 
 // What the two of them are up to. It changes through the day (every hour and a half), follows the clock (sleep at night,
 // coffee at dawn, cooking at mealtimes) and the weather (into the tent in a storm, close to the fire when it is bitter).
-// Each entry is [Clem, you]: an activity is a place plus what the hands are doing. Clem takes it easy by the fire and comes along
+// Each entry is [Hazel, you]: an activity is a place plus what the hands are doing. Hazel takes it easy by the fire and comes along
 // when you go fishing; you do the fishing and the camp work (wood, the tent, the packs, the cooking).
-// places: log (by the fire), log2 (beside the other on the log), recline (lounging against the log), chair, tentfix, bag, chop, stand, fish, tent (asleep)
+// places: log (by the fire), log2 (across the fire), recline (lounging against the log), chair, tentfix, bag, chop, stand, fish, tent (asleep)
 const CAMP = {
   together: ['log', 'log2'], mugs: ['log:mug', 'log2:mug'], supper: ['log:bowl', 'log2:bowl'], marsh: ['log:stick', 'log2:mug'],
   cook: ['log2:mug', 'log:pan'], read: ['log:book', 'bag'], fix: ['log:mug', 'tentfix:hammer'], bag: ['log:mug', 'bag'],
   chop: ['log', 'chop:chop'], fish: ['log:book', 'fish'], fish2: ['fish', 'fish'], lone: ['log', 'tent'], lonemug: ['log:mug', 'tent'],
   nap: ['recline', 'tentfix:hammer'], lounge: ['recline:book', 'chair:mug'], loungefish: ['recline', 'fish'], stars: ['recline:head', 'chair:mug'], starsolo: ['recline:head', 'tent'],
   dawn: ['tent', 'stand:mug'], dawn2: ['log:mug', 'stand:mug'], asleep: ['tent', 'tent']};
-function campPlan(w, o, burning, frozen, crowded){
+function campPlan(w, o, burning, frozen){
   const n = w.mins, R = mkRnd(((w.yr * 372 + w.md) * 16 + Math.floor(n / 90)) % 2147483646 + 1); R(); R();
   const pick = list => list[Math.floor(R() * list.length)];
   const lateNight = n >= 1380 || n < 330, dawn = n >= 330 && n < 480, meal = (n >= 690 && n < 780) || (n >= 1050 && n < 1140), eve = n >= 1020 && n < 1380;
   const clear = w.cloud < 60 && !w.fog, lakeOk = !frozen && w.occ !== 'valentine' && w.sunE > -.05 && w.wind < 18;
   const rough = w.storm || w.rain > .6 || (w.snow >= .8 && w.wind >= 22) || w.hail;
   let list;
-  if (rough) list = ['asleep'];
-  else if (w.rain > 0) list = lateNight ? ['asleep'] : ['lone', 'lone', 'asleep'];
-  else if (o.deep) list = lateNight ? ['asleep', 'asleep', 'lonemug'] : ['mugs', 'mugs', 'lonemug'];
+  if (rough || w.wind >= 30 || w.rain > .25 || (lateNight && w.feels < 65)) list = ['asleep'];
+  else if (burning) list = meal ? ['cook','supper'] : dawn || o.deep ? ['mugs']
+    : eve ? ['marsh','mugs','together'] : ['mugs','together','mugs'];
+  else if (w.rain > 0) list = ['asleep'];
   else if (lateNight) list = ['asleep', 'asleep', 'asleep', 'lone', ...(clear && w.feels >= 45 ? ['starsolo'] : []), 'together'];
-  else if (dawn) list = ['dawn', 'dawn', 'dawn2', 'lonemug', ...(burning ? ['cook'] : []), 'mugs'];
-  else if (meal) list = burning ? ['cook', 'cook', 'supper', 'supper'] : ['supper', 'together', 'read'];
-  else if (eve) list = ['together', 'mugs', 'read', ...(burning ? ['marsh', 'marsh'] : []), ...(clear && w.sunE < -.1 && w.feels >= 40 && !w.snow ? ['stars', 'stars'] : []), ...(lakeOk ? ['fish', 'fish2'] : [])];
+  else if (dawn) list = ['dawn','dawn2','read'];
+  else if (meal) list = ['supper','lounge','read'];
+  else if (eve) list = ['together', 'mugs', 'read', ...(clear && w.sunE < -.1 && w.feels >= 40 && !w.snow ? ['stars', 'stars'] : []), ...(lakeOk ? ['fish', 'fish2'] : [])];
   else list = ['read', 'fix', 'bag', 'chop', 'together', ...(lakeOk ? ['fish', 'fish2', 'fish2'] : []), ...(w.feels >= 55 && w.wind < 20 ? ['nap', 'lounge', ...(lakeOk ? ['loungefish'] : [])] : [])];
   // snow on the ground or falling: nobody lies about outside
   if (w.snow > 0 || w.cover > .2 || w.wetg > .2) list = list.filter(k => CAMP[k][0].slice(0, 7) !== 'recline');   // nobody sits on snowy or wet ground
-  if (crowded) list = list.filter(k => !CAMP[k].some(s => s.startsWith('log2')));   // a visitor has the far end of the log
   const key = CAMP[w.act] ? w.act : pick(list.length ? list : ['lone']);
-  const [clem, you] = CAMP[key].map(s => { const [at, arms] = s.split(':'); return {at, arms}; });
-  return {key, clem, you};
+  const [hazel, you] = CAMP[key].map(s => { const [at, arms] = s.split(':'); return {at, arms}; });
+  return {key, hazel, you};
 }
 
 // silhouettes that cross the night sky, drawn where they rest (around x 345, y 50) and flown across by the .fly animation
@@ -777,7 +792,7 @@ function scene(d){
   const deep = mix(s1, mix(P.deep, '#0c1626', w.cold * .7), .8);   // the deep tone goes from forest green to blue-black in the cold
   const layer = t => mix(s2, deep, t);
   let far = layer(.5), mid = layer(.72), gnd = layer(.88);
-  const water = mix(s2, s1, .3), snowC = mix('#dde5ef', '#3e4862', dark * (1 - ML * .5));   // snowC: snow and frost by this light
+  const water = mix(s2, mix(s1,"#296383",.35), .51), snowC = mix('#dde5ef', '#3e4862', dark * (1 - ML * .5));   // snowC: snow and frost by this light
   // snow lying on the ground whitens the land, whether or not any is falling
   if (w.cover > .05) { const k = .2 + w.cover * .6; far = mix(far, snowC, w.cover * .3); mid = mix(mid, snowC, k * .8); gnd = mix(gnd, snowC, k); }
   else { const [sc, k] = {spring: ['#4f8a32', .16], summer: ['#3a6a2a', .08], fall: ['#9a6420', .22], winter: ['#6a5e48', .16]}[w.season];   // the land takes the season's colour
@@ -790,23 +805,22 @@ function scene(d){
   const wintry = w.cover > .25 || w.cold > .45 || w.season === 'winter';
   const icl = w.glaze > 0 || (w.cover > .3 && w.temp < 31) || (w.cold > .75 && w.frost > .5);   // icicles
   setBg(mix(deep, s1, .3));
-  const L = c => mix(deep, c, .14), tint = (c, k = .5) => mix(deep, c, k);
+  const L = c => mix(deep, c, .25 - dark*.09), tint = (c, k = .5) => mix(deep, c, k);
   const o = outfit(w);
   let seed = 11; const rnd = () => (seed = seed * 16807 % 2147483647) / 2147483647;
   const W = 400, H = 300, clearish = w.cloud < 88 && w.rain < .5 && !w.storm;
-  // the fire: out in real rain, a blizzard or a gale, and not lit on a hot day. It struggles on through drizzle, burns through ordinary
-  // snowfall, and gets built up big when it is bitterly cold
-  const burning = w.rain <= .25 && !(w.snow >= .8 && w.wind >= 22) && w.wind < 30 && (o.tier !== 'hot' || w.phase !== 'day');
-  // the two campers: Clem and her partner, and what each is doing right now (a holiday visitor or a snowman takes the far end of the log)
+  // The campers share the fire on cool days and spread out when warm.
+  const burning = w.feels < 65 && !w.storm && !w.hail && w.rain <= .25 &&
+    !(w.snow >= .8 && w.wind >= 22) && w.wind < 30 && w.mins >= 330 && w.mins < 1380;
   const visitor = ['thanksgiving', 'easter', 'groundhog'].includes(w.occ) || (w.cover >= .55 && w.temp < 40);
-  const plan = campPlan(w, o, burning, w.ice >= .75, visitor), who = [['clem', plan.clem], ['you', plan.you]];
+  const plan = campPlan(w, o, burning, w.ice >= .75), who = [['hazel', plan.hazel], ['you', plan.you]];
   const doing = at => who.filter(([, c]) => c.at === at);
   lastPlan = plan.key;
   // (with both of them asleep the fire has burned down low)
   const fireK = (!burning ? 0 : w.rain > 0 ? .62 : o.deep ? 1.42 : o.tier === 'frigid' ? 1.2 : 1) * (plan.key === 'asleep' ? .5 : 1);
-  const fy = gy(FIRE) + 5;
+  const fy = gy(FIRE) + 4, seatY = fy + 1; // Both seats share the fire ring’s ground plane.
   // the sun and moon travel one arc across the sky, rising behind the camp pine and setting behind the right-hand peaks
-  const sx = 200 + 185 * w.sunAz, sy = 158 - 108 * w.sunE, mx = 200 + 185 * w.moonAz, my = 158 - 108 * w.moonE;
+  const sx = 286 + 89 * w.sunAz, sy = 148 - 87 * w.sunE, mx = 286 + 89 * w.moonAz, my = 148 - 87 * w.moonE;
   const moonUp = w.moonE > 0, low = 1 - sstep(.05, .45, w.sunE);   // low = how close the sun is to the horizon
   const sunRaw = w.sunE < .25 ? mix('#ff5a2a', '#ffc04a', sstep(-.05, .25, w.sunE)) : mix('#ffc04a', '#fff3c4', sstep(.25, .75, w.sunE));
   const sunCol = mix(mix(sunRaw, '#f6f9ff', w.cold * .4), '#ff5a3a', w.haze * .7);   // a paler, whiter sun in the cold; a red one through smoke
@@ -821,13 +835,15 @@ function scene(d){
     : clamp(1 - w.cloud/100*.7 - w.rain*.3, .22, 1) * (.5 + .5 * sstep(-.06, .12, w.sunE));
   const rim = (svg, x, y, k = 1) => { const dx = (Math.sign(lit.x - x) || 1) * .9 * k, dy = (lit.y < y ? -.9 : .2) * k;
     const fall = night && burning ? clamp(1.15 - Math.hypot(x - lit.x, (y - lit.y) * .5) / 150, .08, 1) : 1;   // firelight fades with distance
-    return `<g class="rim" style="--rc:${lit.c}" opacity="${(rimOp * fall).toFixed(2)}" transform="translate(${dx.toFixed(2)} ${dy.toFixed(2)})">${svg}</g>${svg}`; };
+    return `<g class="rim" style="--rc:${lit.c}" opacity="${(rimOp * fall).toFixed(2)}" transform="translate(${dx.toFixed(2)} ${dy.toFixed(2)})">${svg.replace(/<defs><clipPath id="coat-[^"]+">.*?<\/clipPath><\/defs>/g, "")}</g>${svg}`; };
   // back layer: sky, sun or moon, stars
-  let b = `<defs><linearGradient id="sg" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="${s1}"/><stop offset=".62" stop-color="${s2}"/></linearGradient>`
+  let b = `<defs><linearGradient id="sg" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="${s1}"/><stop offset=".62" stop-color="${s2}"/></linearGradient>
+      <radialGradient id="sunBloom"><stop stop-color="${sunCol}" stop-opacity=".96"/><stop offset=".35" stop-color="${sunCol}" stop-opacity=".44"/><stop offset="1" stop-color="${sunCol}" stop-opacity="0"/></radialGradient>
+      <radialGradient id="moonBloom"><stop stop-color="#fffde2" stop-opacity=".72"/><stop offset=".42" stop-color="#b8dcff" stop-opacity=".23"/><stop offset="1" stop-color="#82adff" stop-opacity="0"/></radialGradient>`
     + `</defs><rect width="${W}" height="${H}" fill="url(#sg)"/>`;
   // stars fade in as it gets dark; a bright moon washes the faint ones out
-  const starOp = sstep(.3, 1, dark) * (1 - ML * .55) * (w.cloud < 70 ? 1 - w.cloud / 100 : 0);
-  if (starOp > .03) { let st = ''; for (let i=0;i<60;i++) st += `<circle class="tw" style="animation-delay:-${(rnd()*3).toFixed(2)}s;animation-duration:${(1.8+rnd()*2.5).toFixed(1)}s" cx="${r(rnd()*W)}" cy="${r(rnd()*150)}" r="${(rnd()*1.1+.4).toFixed(1)}" fill="#fff"/>`;
+  const starOp = sstep(.3, 1, dark) * (1 - ML * .36) * (w.cloud < 70 ? 1 - w.cloud / 100 : 0);
+  if (starOp > .03) { let st = ''; for (let i=0;i<132;i++) st += `<circle class="tw" style="animation-delay:-${(rnd()*3).toFixed(2)}s;animation-duration:${(1.8+rnd()*2.5).toFixed(1)}s" cx="${r(rnd()*W)}" cy="${r(rnd()*150)}" r="${(rnd()**3*1.1+.21).toFixed(1)}" fill="#fff"/>`;
     b += `<g opacity="${starOp.toFixed(2)}">${st}</g>`; }
   const dim = 1 - w.cloud/100*.6;
   // the Milky Way on clear, dark, moonless nights: a faint band of star dust across the sky
@@ -845,16 +861,16 @@ function scene(d){
     // (by day a thin crescent is lost in the glare, and fog hides the moon altogether)
     const vis = (.22 + .78 * dark) * (1 - w.cloud/100*.55) * (1 - .9 * w.fog) * (1 - (1 - dark) * (1 - sstep(.1, .4, k))), top = `${mx.toFixed(1)} ${(my - R).toFixed(1)}`, bot = `${mx.toFixed(1)} ${(my + R).toFixed(1)}`;
     const lp = `M${top}A${R} ${R} 0 0 ${wax ? 1 : 0} ${bot}A${tr} ${R} 0 0 ${wax === (k > .5) ? 1 : 0} ${top}Z`;
-    if (dark > .3 && k > .15) b += `<g opacity="${(k * dark * dim).toFixed(2)}"><circle class="pulse" opacity=".2" cx="${mx.toFixed(1)}" cy="${my.toFixed(1)}" r="${r(R + 10 + 22 * k)}" fill="#fff"/></g>`;
+    if (dark > .3 && k > .15) b += `<g opacity="${(k * dark * dim).toFixed(2)}"><circle opacity=".85" cx="${mx.toFixed(1)}" cy="${my.toFixed(1)}" r="${r(R + 28 + 26 * k)}" fill="url(#moonBloom)"/></g>`;
     b += `<circle cx="${mx.toFixed(1)}" cy="${my.toFixed(1)}" r="${R}" fill="${mix(s1, '#8a96b8', .12)}" opacity="${(.7 * sstep(.45, .9, dark) * (1 - .9 * w.fog)).toFixed(2)}"/>`;   // the unlit side, faint earthshine
-    if (k > .015 && vis > .03) b +=`<clipPath id="ml"><path d="${lp}"/></clipPath><g opacity="${vis.toFixed(2)}"><path d="${lp}" fill="#f4f1d6"/><g clip-path="url(#ml)" fill="#9c9a88" opacity=".28">`
+    if (k > .015 && vis > .03) b +=`<clipPath id="ml"><path d="${lp}"/></clipPath><g opacity="${vis.toFixed(2)}"><path d="${lp}" fill="#f4f1d6"/><g clip-path="url(#ml)" fill="#9c9a88" opacity=".14">`
       + `<circle cx="${(mx - 4).toFixed(1)}" cy="${(my - 5).toFixed(1)}" r="4.6"/><circle cx="${(mx + 5).toFixed(1)}" cy="${(my - 2).toFixed(1)}" r="3.4"/><circle cx="${(mx + 1).toFixed(1)}" cy="${(my + 6).toFixed(1)}" r="3"/><circle cx="${(mx - 6).toFixed(1)}" cy="${(my + 3).toFixed(1)}" r="2"/></g></g>`;
   }
   // the sun: a plain disc whose colour follows its height, deep orange on the horizon, gold, then pale yellow-white overhead
   // with a soft halo round it, no rays
-  if (w.sunE > -.08 && clearish) b += `<circle class="pulse" opacity=".2" cx="${sx.toFixed(1)}" cy="${sy.toFixed(1)}" r="${r(52 + 18 * low)}" fill="${sunCol}"/>`
-    + `<circle cx="${sx.toFixed(1)}" cy="${sy.toFixed(1)}" r="22" fill="${sunCol}" opacity="${(.6+.4*dim).toFixed(2)}"/>`;
-  else if (w.sunE > 0) b += `<circle cx="${sx.toFixed(1)}" cy="${sy.toFixed(1)}" r="60" fill="#fff" opacity="${(.1 * (1 - low * .6)).toFixed(2)}"/>`;
+  if (w.sunE > -.08 && clearish) b += `<circle opacity=".95" cx="${sx.toFixed(1)}" cy="${sy.toFixed(1)}" r="${r(82 + 34 * low)}" fill="url(#sunBloom)"/>`
+    + `<circle cx="${sx.toFixed(1)}" cy="${sy.toFixed(1)}" r="17" fill="${sunCol}" opacity="${(.6+.4*dim).toFixed(2)}"/>`;
+  else if (w.sunE > 0) b += `<circle cx="${sx.toFixed(1)}" cy="${sy.toFixed(1)}" r="95" fill="url(#sunBloom)" opacity="${(.32 * (1 - low * .6)).toFixed(2)}"/>`;
   // ice crystals high up put a ring round the sun or the moon; in bitter cold a low sun grows bright sun dogs on either side of it
   if (w.halo && clearish) {
     if (w.sunE > .02) { b += `<circle cx="${sx.toFixed(1)}" cy="${sy.toFixed(1)}" r="62" fill="none" stroke="${mix(sunCol, '#ffffff', .5)}" stroke-width="2.4" opacity="${((.2 + .14 * w.dust) * dim).toFixed(2)}"/>`;
@@ -875,13 +891,28 @@ function scene(d){
     + `<path d="${wintry ? 'M214 122L196 140L202 137.4L207 143L213 138L219 144.6L225 138.6L232 136ZM268 128L252 136L257 136.4L262 141L268 137L274 142.6L281 139L288 141.8ZM332 116L314 135.2L320 133L326 139L332 133.6L338 140L345 134L352 130.6ZM150 146L138 154L143 153L147 157L152 153.4L157 157L163 153ZM384 126L372 132.6L377 132.4L381 136L386 132.6L391 135.4L396 132Z'
       : 'M214 122L205 130L210 129L214 133L219 129L224 131ZM268 128L262 133L266 133L270 136L274 133L278 135ZM332 116L322 125L327 124L332 129L337 124L343 126Z'}" fill="${cap}"/>`;
   f += `<path d="M0 182C50 160 90 172 140 166S230 150 290 162S360 168 400 158V200H0Z" fill="${far}"/>`;
+  // A pale saddle between the peaks and the spruce shore.
+  f+=`<path d="M0 177L53 161L83 168L137 150L161 157L184 153L226 167L261 159L287 151L301 153L324 146L368 159L400 153V185H0Z" fill="${layer(.45)}"/>
+    <path d="M0 182L77 172L138 177L190 162L233 171L273 165L303 173L361 158L400 168V187H0Z" fill="${layer(.55)}"/>
+    <path d="M332 116l-7 16 -14 14 13 -17z M332 116l5 13 8 7 -5 -9z M268 128l-5 11 -17 10 12 -10z M214 122l-6 13 -17 17 12 -17z" fill="${cap}" opacity=".54"/>
+    <path d="M332 118l-1 17 -9 11 11 -6 4 -9z M214 124l-1 16 -10 11 14 -6z M268 129l1 14 -8 9 14 -10z" fill="${layer(.57)}" opacity=".43"/>`;
   // a distant tree line along the far ridge
   const ridge = mix(layer(.6), snowC, w.cover * .25);
-  let rt = ''; for (let x = 4; x < 400; x += 7 + rnd()*6) { const yb = 168 + 8*Math.sin(x/50) + 6; const hgt = 6 + rnd()*7; rt += `<path d="M${x.toFixed(1)} ${(yb-hgt).toFixed(1)}l-3 ${hgt.toFixed(1)}h6z" fill="${ridge}"/>`; }
-  f += `<g class="sway" style="--sa:${clamp(w.wind/7, .3, 6).toFixed(1)}deg;--sd:${clamp(4.4 - w.wind/11, 1.2, 4.4).toFixed(2)}s">${rt}</g>`;
+  // Two banks of spruce rooted along the shore. The distant bank stays still.
+  const pineR = mkRnd(908);
+  for (let bank=0;bank<2;bank++) {
+    let trees='';
+    for(let x=0;x<405;x+=1.5+pineR()*3.1) {
+      const topLine=bank ? 176+4*Math.sin(x*.043)+2*Math.sin(x*.083) : 168+6*Math.sin(x*.034);
+      const h=(bank?5:3)+pineR()*(bank?11:7), y=topLine-h*.55;
+      trees+=`M${x.toFixed(1)} ${y.toFixed(1)}l${(-h*.14).toFixed(1)} ${(h*.46).toFixed(1)}l1 -.4l-2 ${(h*.35).toFixed(1)}l1 -.25L${(x-3).toFixed(1)} 187H${(x+3).toFixed(1)}L${(x+h*.14).toFixed(1)} ${(y+h*.55).toFixed(1)}h.6Z`;
+    }
+    f+=`<path d="${trees}" fill="${bank?layer(.68):ridge}" opacity="${bank?.87:.48}"/>`;
+  }
+  f+=`<defs><linearGradient id="lakeTone" x1="0" y1="0" x2="0" y2="1"><stop stop-color="${mix(s2,water,.36)}"/><stop offset=".5" stop-color="${water}"/><stop offset="1" stop-color="${layer(.64)}"/></linearGradient></defs>`;
   // the lake: open water, then ice creeping out from the shores as it gets colder, then frozen right over
   const frozen = w.ice >= .75, iceC = mix(mix(water, '#eaf4fb', .55 - .25 * dark), snowC, w.cover * .45);
-  f += `<rect y="186" width="${W}" height="34" fill="${frozen ? iceC : water}"/>`;
+  f += `<rect y="186" width="${W}" height="34" fill="${frozen ? iceC : "url(#lakeTone)"}"/>`;
   if (frozen) f += `<path d="M150 190l16 3l11 -1.4l14 4.4M262 189l12 2.6l9 -1l8 3.4l12 -.8M352 189.6l10 3.4l13 -1.2l9 2M276 200.6l13 -2l8 2.4l13 -1.6M96 196l14 2.2l10 -1.6M20 191l12 3l12 -2" stroke="${mix(iceC, deep, .4)}" stroke-width=".5" fill="none" opacity=".55"/>`
     + `<path d="M0 187.2H400" stroke="#fff" stroke-width="1.2" opacity=".22"/><path d="M196 193h34M300 195.4h42M60 199h40M250 204h26M130 204.6h30" stroke="#fff" stroke-width=".8" stroke-linecap="round" opacity=".2"/>`
     + (w.cover > .2 ? `<g fill="${mix(snowC, '#ffffff', .2)}" opacity="${(.3 + w.cover * .4).toFixed(2)}"><ellipse cx="228" cy="191.6" rx="26" ry="1.8"/><ellipse cx="330" cy="199.6" rx="30" ry="2"/><ellipse cx="90" cy="193" rx="34" ry="2"/><ellipse cx="282" cy="204.4" rx="18" ry="1.5"/><ellipse cx="160" cy="201" rx="22" ry="1.6"/></g>` : '');
@@ -889,6 +920,14 @@ function scene(d){
     f += `<path d="M0 186H400V${(187 + w.ice * 3).toFixed(1)}H0Z" fill="${iceC}" opacity=".8"/><path d="M0 ${(212 - up).toFixed(1)}C70 ${(198 - up).toFixed(1)} 150 ${(210 - up).toFixed(1)} 220 ${(205 - up).toFixed(1)}S340 ${(194 - up).toFixed(1)} 400 ${(202 - up).toFixed(1)}V220H0Z" fill="${iceC}" opacity=".8"/>`; }
   // the peaks reflected upside down in the still parts of the lake (wind breaks the reflection up)
   if (!frozen && w.wind < 20) f += `<g class="shim" opacity="${(.28 - w.wind/90).toFixed(2)}"><path transform="translate(0 372) scale(1 -1)" d="M90 186L150 146L176 160L214 122L240 142L268 128L300 150L332 116L362 138L384 126L400 134V186Z" fill="${mtn}"/></g>`;
+  if (!frozen) {
+    let ripples='';
+    for(let j=0;j<86;j++){
+      const x=pineR()*400,y=187+pineR()*21;
+      ripples+=`<path d="M${x.toFixed(1)} ${y.toFixed(1)}h${(1+pineR()*12).toFixed(1)}" class="ripple" style="animation-delay:-${(pineR()*9).toFixed(1)}s;animation-duration:${(3+pineR()*4).toFixed(1)}s" />`;
+    }
+    f+=`<g stroke="${mix(s2,'#ffffff',.53)}" stroke-width=".55" stroke-linecap="round" opacity=".54">${ripples}</g>`;
+  }
   // a path of light on the water under a low sun, or under the moon at night
   const glint = (x, c, k) => `<g${frozen ? '' : ' class="shim"'} opacity="${(k * (frozen ? .6 : 1)).toFixed(2)}">` + [0,1,2,3,4,5].map(i => `<rect x="${(x - 13 + i*1.6 + rnd()*4).toFixed(1)}" y="${189 + i*4.4}" width="${(26 - i*3).toFixed(1)}" height="1.5" rx=".75" fill="${c}" opacity="${(.55 - i*.07).toFixed(2)}"/>`).join('') + `</g>`;
   if (clearish && w.sunE > -.06 && low > .2) f += glint(sx, sunCol, low * dim);
@@ -902,14 +941,39 @@ function scene(d){
       f += `<path class="drift" style="--dd:${(1.1 + rnd()*.9).toFixed(2)}s;--dx:${(14 + w.wind*.6).toFixed(0)}px;animation-delay:-${(rnd()*2).toFixed(2)}s" d="M${x.toFixed(1)} ${y.toFixed(1)}q2.4 -1.8 5 0q-2.6 .5 -5 0z" fill="#fff" opacity=".55"/>`; }
     for (let i = 0; i < n; i++) { const x = rnd()*390, y = 188 + rnd()*15, len = 4 + rnd()*7 + w.wind*.25;
       f += `<path class="drift" style="--dd:${(dd*(.8 + rnd()*.4)).toFixed(2)}s;--dx:${dx.toFixed(0)}px;animation-delay:-${(rnd()*dd).toFixed(2)}s" d="M${x.toFixed(1)} ${y.toFixed(1)}q${(len/2).toFixed(1)} -1 ${len.toFixed(1)} 0" stroke="#fff" stroke-width=".6" fill="none" opacity="${(.14 + rnd()*.12).toFixed(2)}"/>`; } }
-  // a canoe pulled up at the water's edge, rocking a little; faster in wind (moved along the shore, clear of the campers' heads)
-  const hull = L('#b5533a');
+  // One pivot for hull, passengers, tackle and the paddle lashed to the near rail.
   const valLake = w.occ === 'valentine';
-  if (!valLake) f += `<g transform="translate(45 0)"><g${frozen ? '' : ` class="bob" style="--bb:${clamp(3.6 - w.wind/10, .9, 3.6).toFixed(2)}s"`}><path d="M281 193.4Q296 199.6 313 193.4L311 191.6Q296 195 283 191.6Z" fill="${hull}"/>`
-    + `<path d="M283 191.6Q296 195 311 191.6" stroke="${L('#e8d6b0')}" stroke-width=".8" fill="none"/><path d="M289 193.6v-1.8M296 194.4v-2M303 193.8v-1.8" stroke="${L('#6b3a28')}" stroke-width=".7"/>`
-    + `<path d="M300 190.8l10 -3.6" stroke="${L('#c9a57a')}" stroke-width=".8"/><ellipse cx="310.6" cy="187" rx="2" ry=".9" transform="rotate(-20 310.6 187)" fill="${L('#c9a57a')}"/>`
-    + (capOp ? `<path d="M284 191.5Q296 194.8 310 191.5Q296 193.2 284 191.5Z" fill="#fff" opacity="${capOp}"/>` : '') + `</g>`
-    + (frozen ? '' : `<g class="shim"><path d="M278 197.4h10M306 197.8h11" stroke="#fff" stroke-width=".7" opacity=".25"/></g>`) + `</g>`;
+  if (!valLake) {
+    const hull = tint('#b65332',.58-dark*.24), wood=tint('#edb96c',.74-dark*.35);
+    const crew=doing('fish');
+    f+=`<g transform="translate(45 0)">
+      <ellipse cx="297" cy="196.1" rx="16" ry="1.2" fill="${deep}" opacity=".28"/>
+      <g class="canoe${frozen?'':' bob'}" style="--bb:${clamp(3.6-w.wind/10,1.3,3.6)}s">
+      <path d="M279 190Q296 192 315 190L311 194H283Z" fill="${deep}"/>
+      <path d="M286 191h5m10 0h6" stroke="${wood}" stroke-width=".85"/>`;
+    for (const [look] of crew) {
+      const rod=look==='you'||crew.length===1, c=tint(rod?'#446078':'#bc5942',.65);
+      f+=`<g class="passenger" data-camper="${look}" transform="translate(${rod?-4:8} 0)">
+        <path d="M294 193Q293 185 297 185T300 193Z" fill="${c}"/>
+        <circle cx="296.6" cy="183.6" r="2.1" fill="${L('#e9b996')}"/>
+        ${look==="hazel" ? `<path class="long-hair" d="M294 183Q294 180 297 180.7Q299 181 299 184L301 190L298 189L297 183Z" fill="${L("#251732")}"/>` : `<path d="M293.2 183.1h1.4q2-4.7 4.4 0v1h-4Z" fill="${deep}"/>`}
+        <path d="M297 187l-3 2-2 -1" stroke="${c}" stroke-width="1.3" fill="none"/>
+        ${rod?`<path d="M293 189Q284 174 276 177" stroke="${deep}" stroke-width=".74" fill="none"/><path d="M276 177L274 196" stroke="#fff" opacity=".65" stroke-width=".35"/><circle cx="274" cy="196" r=".9" fill="#e96047"/>`:''}</g>`;
+    }
+    f+=`<path class="hull" d="M279 189.7Q296 194.6 315 189.7L311 195Q296 197.6 283 195Z" fill="${hull}"/>
+      <path d="M279 189.7Q296 194.6 315 189.7" stroke="${wood}" stroke-width=".78" fill="none"/>
+      <path d="M283 194.5Q296 197 311 194.5" stroke="${deep}" opacity=".65" fill="none"/>
+      <g class="paddle" fill="${wood}">
+        <path d="M286 193.7L303 193.1" stroke="${wood}" stroke-width=".86"/>
+        <path d="M301 193.1Q303 191.8 308 191.6L309 193.6Q303 194.8 301 193.1Z"/>
+        <path d="M286 192.5v2.3" stroke="${wood}" stroke-width="1.1"/>
+        <path d="M290 192v2.6M299 192v2.4" stroke="${deep}" stroke-width=".75"/>
+      </g>
+      ${capOp?`<path d="M282 190.2Q296 193.3 312 190.2Q296 194.6 282 190.2" fill="#fff" opacity="${capOp}"/>`:''}
+      </g>
+      ${frozen?'':`<path class="shim" d="M276 197h12m12 1h13m-26 1h8" stroke="#fff" opacity=".43" stroke-width=".6"/>`}
+      </g>`;
+  }
   // Valentine's Day: the canoe is away and two swans drift on the lake, necks bowed into a heart. If the lake is frozen, a heart is traced on the ice.
   if (valLake && !frozen) { const sw = tint('#f6f3ec', .8 - .4 * dark);
     f += `<g class="bob" style="--bb:4.2s"><path d="M294.8 197.6Q293.6 194.8 289 194.8Q284.4 195 282.4 193.4Q282.6 196.8 284.6 198.2L294.4 198.2ZM297.2 197.6Q298.4 194.8 303 194.8Q307.6 195 309.6 193.4Q309.4 196.8 307.4 198.2L297.6 198.2Z" fill="${sw}"/>`
@@ -977,15 +1041,9 @@ function scene(d){
   // draws one camper: k is the size (.84 up front by the fire, .5 back by the tent), flip turns them to face right
   const camper = (look, c, x, y, k, flip, opt = {}) => { const kk = k * (look === 'you' ? 1.07 : 1);
     const body = person(o, w, L, tint, {look, arms: c.arms, flip, ...opt});
-    return shadow(x + 6 * k * (flip ? -1 : 1), y + .5, 24 * k)
-      + `<g transform="translate(${x} ${y.toFixed(1)}) scale(${flip ? -kk : kk} ${kk}) translate(-300 -253)">${rim(body, flip ? 2 * lit.x - x : x, y - 60 * k, 1.3 * k / .84)}</g>`; };
-  // out on the lake in the canoe with a line in the water; when Clem comes along she sits up in the bow, just along for the ride
-  { const crew = doing('fish');
-    for (const [look] of crew) { const c = L(look === 'you' ? '#2c3a4c' : '#6b3a4a'), rod = look === 'you' || crew.length < 2;
-      f += `<g transform="translate(${rod ? 45 : 55} 0)"><g class="bob" style="--bb:${clamp(3.6 - w.wind/10, .9, 3.6).toFixed(2)}s"><path d="M294.6 192.6Q294 186.4 297 185.6Q300 186.4 299.6 192.6Z" fill="${c}"/><circle cx="296.6" cy="183.6" r="2" fill="${c}"/>`
-        + (look === 'you' ? `<path d="M294.4 183.2h4.4l1.6 .9h-6z" fill="${c}"/>` : `<path d="M296.8 181.8q2.6 .4 2.2 4.2l-1.4 -.4z" fill="${c}"/>`)
-        + (rod ? `<path d="M296 188.4L288 181" stroke="${c}" stroke-width=".7" stroke-linecap="round"/><path d="M288 181L276 176.4" stroke="${L('#c9a57a')}" stroke-width=".5" stroke-linecap="round"/><path d="M276 176.4L273.6 196" stroke="#fff" stroke-width=".3" opacity=".5"/>` : '')
-        + `</g></g>` + (rod ? `<circle cx="318.6" cy="196.4" r=".8" fill="${tint('#d8322a', .6)}"/>` : ''); } }
+    const contact = c.at === "log" || c.at === "log2" ? `<ellipse cx="${x + (flip ? 1 : -1)*22*kk}" cy="${y}" rx="${13*kk}" ry="1.6" fill="#241810" opacity=".42"/>` : "";
+    return contact + shadow(x + 6 * k * (flip ? -1 : 1), y + .5, 24 * k)
+      + `<g data-camper="${look}" transform="translate(${x} ${y.toFixed(1)}) scale(${flip ? -kk : kk} ${kk}) translate(-300 -253)">${rim(body, flip ? 2 * lit.x - x : x, y - 60 * k, 1.3 * k / .84)}</g>`; };
   for (const [x, k] of [[124,1],[268,.7],[388,1.1]]) { if (x === 268 && visitor) continue; const y = gy(x) + 3; f += shadow(x, y + 1, 7*k) + `<path d="M${x-8*k} ${y}q2 -8 8 -9q7 1 8 9z" fill="${L(mix('#7c7a74', target, g*.3))}"/><path d="M${x} ${y-9*k}q7 1 8 9h-5q0 -6 -3 -9z" fill="#000" opacity=".15"/>`
     + (capOp ? `<path d="M${(x-8*k+1.6).toFixed(1)} ${(y-4.6).toFixed(1)}q2.2 -4 6.4 -4.4q5 .5 6.6 4.6q-6.4 -2.6 -13 -.2z" fill="#fff" opacity="${capOp}"/>` : ''); }
   // firewood stack
@@ -1021,6 +1079,15 @@ function scene(d){
   if ((w.wetg > .2 && !w.rain) || w.melt > .2) f += [[169.4, 189], [205.6, 211], [163.6, gy(186) - 9], [272, tb - 14]].map(([x, y], i) => `<ellipse class="drip" style="--dd:${(1.5 + i*.21).toFixed(2)}s;animation-delay:-${(i*.47).toFixed(2)}s" cx="${x}" cy="${y.toFixed(1)}" rx=".7" ry="1.1" fill="#d6e8ff"/>`).join('');
   // at night the lantern makes the whole tent glow
   if (lamp) f += `<path d="${wetCamp ? flyP : dome}" fill="#ffb060" opacity="${(.16 * lamp).toFixed(2)}"/>`;
+  // Pitched seams, guy lines and reflective tabs sewn into the rain fly.
+  const apex = tb-(wetCamp?50:44);
+  f+=`<g fill="none" stroke-linecap="round">
+    <path d="M232 ${apex}Q211 ${apex+13} 208 ${tb} M232 ${apex}Q253 ${apex+13} 256 ${tb}" stroke="${deep}" stroke-width="1.5" opacity=".62"/>
+    <path d="M232 ${apex}Q212 ${apex+13} 209 ${tb} M232 ${apex}Q254 ${apex+13} 257 ${tb}" stroke="#ffefba" stroke-width=".6" opacity=".46" stroke-dasharray="2 1"/>
+    <path d="M209 ${tb-29}L184 ${tb+3}M255 ${tb-29}L277 ${tb+3}" stroke="${mix(s2,'#eedfba',.45)}" stroke-width=".55"/>
+    <path d="M182 ${tb-1}l3 6M279 ${tb-1}l-3 6" stroke="${deep}" stroke-width="1.8"/>
+    <path d="M207 ${tb-27}l3 -3M254 ${tb-30}l3 3" stroke="#e49345" stroke-width="2"/>
+    </g>`;
   // the open door: a look inside at the sleeping bag, a pillow and the lantern hanging from the roof
   const op = wetCamp ? `M215 ${tb}Q218 ${tb-25} ${TENT} ${tb-37}Q246 ${tb-25} 249 ${tb}Z` : `M218 ${tb}Q221 ${tb-23} ${TENT} ${tb-34}Q243 ${tb-23} 246 ${tb}Z`;
   f += `<clipPath id="tin"><path d="${op}"/></clipPath><path d="${op}" fill="${mix(mix(deep, '#241812', .6), '#c7863e', lamp * .55)}"/><g clip-path="url(#tin)">`
@@ -1049,7 +1116,7 @@ function scene(d){
   }
   // by the log: a snowman once the snow is deep enough (he slumps as it thaws), a turkey at Thanksgiving, a rabbit at Easter,
   // and on Groundhog Day the groundhog, who only casts a shadow when the sun is out
-  { const x = FX - 40, y = gy(x) + 6;
+  { const x = FX - 44, y = gy(x) + 10;
     if (w.occ === 'thanksgiving') { const tk = L('#5a3a22'), tf = tint('#b06a2c', .34), tl = tint('#e0b060', .4);
       f += shadow(x, y + .5, 8) + `<g class="bob" style="--bb:1.5s"><path d="M${x+1} ${y-6}L${x-1.4} ${y-17.4}A12.4 12.4 0 0 1 ${x+13} ${y-3}Z" fill="${tf}"/>`
         + `<path d="M${x+.4} ${y-15}A10 10 0 0 1 ${x+10.8} ${y-3.6}" stroke="${tl}" stroke-width="1.3" fill="none"/><path d="M${x+1.4} ${y-6}l1.6 -10.4M${x+1.6} ${y-6}l5.6 -8.6M${x+2} ${y-5.6}l8.6 -5" stroke="${tk}" stroke-width=".6"/>`
@@ -1080,7 +1147,7 @@ function scene(d){
   // (all of it stays right of the tent, so it is still in view on a narrow phone screen, and nudged left so the log does not hide it)
   { let bk = '';
   for (const [look, c] of who) { const K = .5;
-    if (c.at === 'chair') bk += camper(look, c, 271, tb + 4, K, true, {rig: 'chair'});
+    if (c.at === 'chair') bk += camper(look, c, 356, gy(356)-27, .51, false, {rig: 'chair'});
     // knocking a guy-line peg back in
     else if (c.at === 'tentfix') bk += camper(look, c, 268.5, tb + 3.6, K, true, {rig: 'kneel'});
     // digging through a duffel by the tent door
@@ -1102,12 +1169,13 @@ function scene(d){
   // (over snow the fire keeps a ring of bare ground melted round it)
   { const base = w.cover > .1 ? mix(layer(.88), deep, .15) : gnd;
     f += `<ellipse cx="${FIRE + 4}" cy="${fy + 1.5}" rx="${w.cover > .1 ? 25 : 22}" ry="${w.cover > .1 ? 4.8 : 4.2}" fill="${burning ? mix(base, '#ff9a4a', .1 + .12 * dark) : mix(base, deep, .3)}" opacity=".85"/>`; }
+  if (burning) f+=`<ellipse cx="${FIRE}" cy="${fy}" rx="60" ry="16" fill="url(#fg)" class="glowf" style="--g1:.22;--g2:.4"/>`;
   // fire pit
   f += [-9,-6,-2,2,6,9].map((dx, i) => `<ellipse cx="${FIRE+dx}" cy="${fy + (i % 2 ? -.6 : .6)}" rx="3.2" ry="2" fill="${L('#77736b')}"/><ellipse cx="${FIRE+dx}" cy="${fy - .6}" rx="2.2" ry=".9" fill="#fff" opacity=".12"/>`).join('');
   f += `<path d="M${FIRE-8} ${fy-1}L${FIRE+7} ${fy-6}" stroke="${L('#4a3020')}" stroke-width="2.6" stroke-linecap="round"/><path d="M${FIRE+8} ${fy-1}L${FIRE-6} ${fy-6}" stroke="${L('#5a3b26')}" stroke-width="2.6" stroke-linecap="round"/>`;
   if (!burning) f += `<ellipse cx="${FIRE}" cy="${fy-2}" rx="6" ry="1.6" fill="#222" opacity=".6"/>`;
   // a kettle warming on a flat stone at the edge of the pit, steaming while the fire burns
-  { const kx = FIRE + 14, ky = fy + 1;
+  { const kx = FIRE + 12, ky = fy + 8;
     f += `<ellipse cx="${kx}" cy="${ky}" rx="4.6" ry="1.4" fill="${L('#77736b')}"/><path d="M${kx-3.6} ${ky-.6}Q${kx-4} ${ky-6} ${kx} ${ky-6.4}Q${kx+4} ${ky-6} ${kx+3.6} ${ky-.6}Z" fill="${L('#3c4247')}"/>`
       + `<path d="M${kx-2.6} ${ky-6}Q${kx} ${ky-9.6} ${kx+2.6} ${ky-6}" stroke="${L('#2b2f33')}" stroke-width=".7" fill="none"/><path d="M${kx-3.4} ${ky-3.6}l-2.6 -2" stroke="${L('#3c4247')}" stroke-width="1.1" stroke-linecap="round"/><path d="M${kx-1.4} ${ky-5}q1.4 -.8 2.4 0" stroke="#fff" stroke-width=".5" opacity=".25" fill="none"/>`
       + (burning ? `<path class="steam" d="M${kx-6.4} ${ky-6.4}q-1.4 -2 0 -4" stroke="#fff" stroke-width=".7" fill="none" opacity=".55"/>` : '')
@@ -1158,34 +1226,54 @@ function scene(d){
         + [[110, .45], [388, .7]].filter(([, k]) => pk > k).map(([x]) => `<ellipse cx="${x}" cy="${(gy(x)+16).toFixed(1)}" rx="${r(6 + pk*9)}" ry="1.7" fill="${pc}" opacity="${po}"/>`).join("")
         + (icy ? `<path d="M306 ${(gy(318)+12.4).toFixed(1)}l8 1.4l6 -1.6l7 1.2" stroke="${mix(pc, deep, .4)}" stroke-width=".4" fill="none"/>` : ''); } }
   // the hiker
-  // up front: whoever is on the log by the fire (one of them, both side by side, or nobody), facing right toward the fire
-  for (const [look, c] of doing('log2')) f += camper(look, c, FX - 21, gy(FX - 21) + 6, FK, true);
+  // The second camper faces the first across the fire, farther up the bank.
+  for (const [look, c] of doing('log2')) f += camper(look, c, FIRE + seatOffset, seatY, FK, false);
   const lounger = doing('recline')[0], onLog = doing('log')[0] || lounger;
-  if (lounger) f += camper(lounger[0], lounger[1], FX + 1, gy(FX) + 6, FK, true, {rig: 'recline'});
-  else if (onLog) f += camper(onLog[0], onLog[1], FX, gy(FX) + 6, FK, true);
-  else f += shadow(FX - 6, gy(FX) + 6.5, 18) + `<g transform="translate(${FX} ${(gy(FX)+6).toFixed(1)}) scale(${-FK} ${FK}) translate(-300 -253)">${rim(person(o, w, L, tint, {onlyLog: true}), 2 * lit.x - FX, gy(FX) - 8, 1.3)}</g>`;
+  if (lounger) f += camper(lounger[0], lounger[1], FX + 1, seatY, FK, true, {rig: 'recline'});
+  else if (onLog) f += camper(onLog[0], onLog[1], FX, seatY, FK, true);
+  else f += shadow(FX - 6, seatY, 18) + `<g transform="translate(${FX} ${(seatY).toFixed(1)}) scale(${-FK} ${FK}) translate(-300 -253)">${rim(person(o, w, L, tint, {onlyLog: true}), 2 * lit.x - FX, seatY - 14, 1.3)}</g>`;
   // flames and their glow sit on top so they stay bright
   if (burning) {
-    const lean = clamp(w.wind * 1.2, 0, 34), gs = .55 + .45 * dark;
-    f += `<circle cx="${FIRE}" cy="${fy-8}" r="${r((40 + 38 * dark) * (.7 + .3 * fireK))}" fill="url(#fg)" class="glowf" style="--g1:${(.45*gs).toFixed(2)};--g2:${(.7*gs).toFixed(2)}"/>`
+    const lean = clamp(w.wind * .82, 0, 24), gs = .55 + .45 * dark;
+    f += `<circle cx="${FIRE}" cy="${fy-10}" r="${r((40 + 38 * dark) * (.7 + .3 * fireK))}" fill="url(#fg)" class="glowf" style="--g1:${(.52*gs).toFixed(2)};--g2:${(.79*gs).toFixed(2)}"/>`
       + `<g transform="translate(${FIRE} ${fy-2}) skewX(${(-lean).toFixed(1)}) scale(${fireK}) translate(${-FIRE} ${-(fy-2)})">`
-      + `<path class="flick" style="--fk:.52s" d="M${FIRE-8} ${fy-2}Q${FIRE-7} ${fy-15} ${FIRE} ${fy-25}Q${FIRE+2} ${fy-15} ${FIRE+8} ${fy-2}Z" fill="#e8642a"/>`
-      + `<path class="flick" style="--fk:.4s" d="M${FIRE-5} ${fy-2}Q${FIRE-3} ${fy-12} ${FIRE+.5} ${fy-19}Q${FIRE+2} ${fy-11} ${FIRE+5} ${fy-2}Z" fill="#f6a623"/>`
-      + `<path class="flick" style="--fk:.31s" d="M${FIRE-2.5} ${fy-2}Q${FIRE-1} ${fy-8} ${FIRE} ${fy-12}Q${FIRE+1.5} ${fy-7} ${FIRE+2.5} ${fy-2}Z" fill="#ffe7a3"/></g>`;
+      + `<g transform="translate(${FIRE} ${fy-2})">
+          <ellipse rx="11" ry="2.3" fill="#ff6a25" opacity=".67"/>
+          <path class="flick" style="--fk:.61s" fill="#f36121" d="M-8 0Q-12 -5 -7 -14Q-7 -9 -4 -9C-6 -15 3 -18 -1 -27C9 -21 2 -13 6 -10Q9 -13 8 -17Q14 -5 7 0Z"/>
+          <path class="flick" style="--fk:.43s" fill="#ffac30" d="M-6 0Q-9 -5 -4 -11L-3 -6Q3 -13 1 -19Q6 -15 4 -7L7 -10Q8 -4 5 0Z"/>
+          <path class="flick" style="--fk:.32s" fill="#fff3b3" d="M-4 0Q-6 -3 -3 -7L-2 -4Q2 -8 1 -12Q6 -4 3 0Z"/>
+        </g></g>`;
   }
+  // Charred split wood, ember seams and uneven stones catching the firelight.
+  f+=`<g transform="translate(${FIRE} ${fy})">
+    <path d="M-10 -2L7 1M-7 2L9 -2" stroke="#392620" stroke-width="3.2" stroke-linecap="round"/>
+    <path d="M-10 -3L7 0M-7 1L9 -3" stroke="${burning?'#ff9839':'#735542'}" stroke-width=".8" stroke-dasharray="4 1 2 1"/>
+    <circle cx="-7" cy="2" r="1.4" fill="${burning?'#ffb452':'#906749'}"/>
+    ${[-12,-8,-3,2,7,11].map((x,i)=>`<g transform="translate(${x} ${3.8-x*x*.025}) scale(${.8+i%3*.1})"><path d="M-3 1L-2 -1.1L.3 -2 2.6 -1 3 1 .6 2Z" fill="${layer(.82)}"/><path d="M-3 1L-2 -1.1L.3 -2 2.6 -1 0 -.5Z" fill="${burning?'#e38749':layer(.55)}"/></g>`).join('')}
+  </g>`;
   // Thanksgiving: a pot of stew hung from a tripod over the fire
   if (w.occ === 'thanksgiving') { const ir = mix(deep, '#000000', .3);
     f += `<path d="M${FIRE-14} ${fy+1.6}L${FIRE} ${fy-40}L${FIRE+14} ${fy+1.6}M${FIRE} ${fy-40}L${FIRE+3} ${fy-2}" stroke="${ir}" stroke-width="1.3" stroke-linecap="round" stroke-linejoin="round" fill="none"/><path d="M${FIRE} ${fy-40}v13" stroke="${ir}" stroke-width=".7"/>`
       + `<path d="M${FIRE-5.4} ${fy-26}Q${FIRE-6.6} ${fy-17.6} ${FIRE} ${fy-17.4}Q${FIRE+6.6} ${fy-17.6} ${FIRE+5.4} ${fy-26}Z" fill="${ir}"/><path d="M${FIRE-6.2} ${fy-26.2}h12.4" stroke="${ir}" stroke-width="1.6" stroke-linecap="round"/><path d="M${FIRE-5} ${fy-26.4}Q${FIRE} ${fy-31} ${FIRE+5} ${fy-26.4}" stroke="${ir}" stroke-width=".7" fill="none"/>`
       + (burning ? `<path class="steam" d="M${FIRE-2} ${fy-28}q-1.6 -2.4 0 -4.6q1.6 -2.2 0 -4.4" stroke="#fff" stroke-width=".9" fill="none" opacity=".5"/><path class="steam" style="animation-delay:-1.1s" d="M${FIRE+2} ${fy-28.6}q1.6 -2.4 0 -4.6" stroke="#fff" stroke-width=".9" fill="none" opacity=".5"/>` : ''); }
-  const label = `${wmo(d.current.weather_code)[0]}, feels like ${r(d.current.apparent_temperature)}°, wind ${r(w.wind)} mph`;
+  // Foreground grasses, river stones and the edge of the fire's pool of light.
+  const detailR=mkRnd(785);
+  for(let j=0;j<84;j++){
+    const x=detailR()*400,y=266+detailR()*23,k=.42+detailR()*.88;
+    const edge= Math.abs(x-FIRE)>38 || y>275;
+    const light=burning?clamp(1-Math.hypot(x-FIRE,(y-fy)*2)/64,0,1):0;
+    const col=mix(mix(deep,gnd,detailR()*.5),'#e58942',light*.68);
+    if(edge && j%3 && !snowy) f+=`<path d="M${x} ${y}q-1 -6 -4 -8q4 2 5 6l1 -10 1 9q2 -5 5 -6l-4 9Z" fill="${col}" opacity=".86"/>`;
+    else f+=`<g transform="translate(${x} ${y}) scale(${k})"><path d="M-3 0L-1 -1.8H1L3 0Z" fill="${col}"/><path d="M-2 -.6L-1 -1.8H1" stroke="${snowy?snowC:mix(col,s2,.38)}" stroke-width=".6" fill="none"/></g>`;
+  }
+  const label = `You and Hazel at camp. ${wmo(d.current.weather_code)[0]}, feels like ${r(d.current.apparent_temperature)}°, wind ${r(w.wind)} mph`;
   const lk = onLog && onLog[0] === 'you' ? FK * 1.07 : FK;
-  return {w, o, burning, fireK, frozen, fy, wetCamp, dark, tb, plan, mouth: lounger ? [FX + 1 - (331 - 300) * lk, gy(FX) + 6 + (191 - 253) * lk] : onLog ? [FX - (296 - 300) * lk, gy(FX) + 6 + (175.6 - 253) * lk] : null,
+  return {w, o, burning, fireK, frozen, fy, wetCamp, dark, tb, plan, mouth: lounger ? [FX + 1 - (331 - 300) * lk, seatY + (191 - 253) * lk] : onLog ? [FX - (296 - 300) * lk, seatY + (175.6 - 253) * lk] : null,
     html: `<svg class="scene" viewBox="0 0 ${W} ${H}" preserveAspectRatio="xMaxYMax slice" aria-hidden="true">${b}</svg>`
       + `<canvas class="fx" id="fxBack"></canvas>`
       + `<svg class="scene" viewBox="0 0 ${W} ${H}" preserveAspectRatio="xMaxYMax slice" role="img" aria-label="${esc(label)}">${f}</svg>`
       + `<canvas class="fx" id="fxFront"></canvas><div class="fade"></div>`,
-    cloudCol: (() => { const cc = mix(P.cloud, s2, .25);
+    skyTop:s1, horizon:s2, cloudCol: (() => { const cc = mix(P.cloud, s2, .25);
       const dk = Math.max(w.rain, w.snow*.4) * .7 + (w.storm ? .25 : 0) + (w.cloud > 90 ? .1 : 0);
       return mix(cc, P.cdk, dk); })()};
 }
@@ -1203,13 +1291,42 @@ function startFx(sc){
   const landY = (x, z) => gy(x) + 2 + z * 26;
   // rain and snow land on the rain fly when it is up
   const tarpTop = x => sc.wetCamp && x > 192 && x < 272 ? sc.tb - 51 + 51 * ((x - TENT) / 42) ** 2 : null;
-  const nC = Math.round(w.cloud / 100 * 9);
-  for (let i=0;i<nC;i++){ const k = .7 + R()*.9; S.clouds.push({x: R()*480 - 60, y: 6 + R()*(w.cloud > 85 ? 120 : 95), k, v: 2.5 + R()*2 + w.wind*.55, puffs: Array.from({length: 5 + (R()*3|0)}, (_,j) => [j*14 - 30 + R()*8, -R()*16, 13 + R()*12]), shade: .06 + R()*.08}); }
+  // Paint soft, irregular cloud banks once. Each layer drifts at its own speed.
+  const skyRand=mkRnd(379), cover=w.cloud/100;
+  function cloudArt(index){
+    const tile=document.createElement('canvas');
+    tile.width=480; tile.height=184;
+    const a=tile.getContext('2d'), high=index%3===0;
+    const tint=mix(sc.cloudCol,sc.horizon, high?.42:.12);
+    const underside=mix(tint,sc.skyTop,.44);
+    for(let layer=0;layer<3;layer++){
+      const count=layer===0?13:22;
+      for(let j=0;j<count;j++){
+        const t=j/(count-1), swell=Math.sin(t*Math.PI);
+        const x=68+340*t+(skyRand()-.5)*26;
+        const y=109-(layer===1?34:layer===2?-6:13)*swell+skyRand()*12;
+        const rx=31+skyRand()*26+22*swell, ry=(9+skyRand()*11+swell*(layer===2?8:28))*(high?.56:1);
+        a.save();a.translate(x,y);a.scale(rx,ry);
+        const grad=a.createRadialGradient(0,0,0,0,0,1);
+        const col=layer===2?underside:layer===1?mix(tint,'#ffffff',.13*(1-sc.dark)):tint;
+        grad.addColorStop(0,col);grad.addColorStop(.49,col+'d8');grad.addColorStop(1,col+'00');
+        a.globalAlpha=layer===2?.38:.55;
+        a.fillStyle=grad;a.fillRect(-1,-1,2,2);a.restore();
+      }
+    }
+    return tile;
+  }
+  const nC=Math.round(cover*12);
+  for(let i=0;i<nC;i++){
+    const k=.54+skyRand()*.56+cover*.21;
+    S.clouds.push({art:cloudArt(i),x:((i*157+198)%545)-76,y:8+((i*43+18)%119),k,
+      v:(.65+w.wind*.19)*k, alpha:(i%3===0?.43:.76)*(.64+.35*cover)});
+  }
   const nR = w.rain ? Math.round(30 + w.rain * 280) : 0;
-  const newDrop = top => { const z = R(); return {x: R()*460 - 30, y: top ? -10 - R()*60 : R()*300, z, len: (7 + z*9) * (.6 + w.rain*.7), v: 300 + w.rain*260 + z*120}; };
+  const newDrop = top => { const z = R(); return {x: R()*460 - 30, y: top ? -10 - R()*60 : R()*300, z, len: (4 + z*8) * (.6 + w.rain*.7), v: 300 + w.rain*260 + z*120}; };
   for (let i=0;i<nR;i++) S.drops.push(newDrop(false));
   const nS = w.snow ? Math.round(25 + w.snow * 230) : 0;
-  const newFlake = top => { const z = R(); return {x: R()*460 - 30, y: top ? -6 - R()*40 : R()*300, z, rad: (.8 + R()*1.6) * (.7 + z*.6), v: 18 + w.snow*28 + z*16, ph: R()*6.28}; };
+  const newFlake = top => { const z = R(); return {x: R()*460 - 30, y: top ? -6 - R()*40 : R()*300, z, rad: (.48 + R()*1.13) * (.52 + z*1.08), v: 10 + w.snow*15 + z*21, ph: R()*6.28}; };
   for (let i=0;i<nS;i++) S.flakes.push(newFlake(false));
   // leaves: in fall they drift down from the trees all the time (more in wind); spring sheds a few blossom petals;
   // otherwise only a strong wind tears a few loose
@@ -1231,7 +1348,7 @@ function startFx(sc){
     if (w.season === 'fall' || w.season === 'spring') { const x0 = -40 - R()*120, y0 = 52 + R()*36; for (let i = 0; i < 7; i++) { const k = Math.ceil(i / 2), sd = i % 2 ? 1 : -1; S.birds.push({x: x0 - k*7, y: y0 + sd*k*4.4, ph: i*.9, v: 24, flock: 1}); } }
     else for (let i = 0; i < (w.temp < 15 ? 1 : 3); i++) S.birds.push({x: -30 - i*22 - R()*200, y: 60 + R()*50 + i*6, ph: R()*6.28, v: 22 + R()*8});
   }
-  const smoking = sc.burning || !(w.rain > 0 || w.snow > 0);   // a burning fire smokes; a doused one smoulders a little unless it is being rained or snowed on
+  const smoking = sc.burning;
   // her breath shows once it is cold: a puff every few seconds, thicker and slower to fade the colder it gets
   const bk = sc.mouth ? sstep(47, 5, w.temp) : 0, [bx, by] = sc.mouth || [0, 0];   // (nobody by the fire, no breath to see)
   if (reduced && bk > 0) for (let i = 0; i < 7; i++) S.breath.push({x: bx + 2 + i*2.2, y: by - i*.5, vx: 0, vy: 0, r: 1.4 + i*.75, life: i * .12});
@@ -1259,32 +1376,39 @@ function startFx(sc){
     S.vx0 = -S.ox / S.k; S.vy0 = -S.oy / S.k;
   }
   const gustK = t => 1 + Math.max(0, (w.gust - w.wind) / Math.max(w.wind, 4)) * Math.max(0, Math.sin(t*.7) * Math.sin(t*.23 + 1));
-  const cloudPath = (ctx, c) => { ctx.beginPath(); for (const [px, py, pr] of c.puffs) { ctx.moveTo(c.x + px*c.k + pr*c.k, c.y + py*c.k); ctx.arc(c.x + px*c.k, c.y + py*c.k, pr*c.k, 0, 6.283); } ctx.rect(c.x - 30*c.k, c.y - 2*c.k, 84*c.k, 12*c.k); };
-
+  function vapor(ctx,x,y,rx,ry,colour,opacity){
+    ctx.save();ctx.translate(x,y);ctx.scale(rx,ry);
+    const grad=ctx.createRadialGradient(0,0,0,0,0,1);
+    grad.addColorStop(0,'rgba('+colour+','+opacity+')');
+    grad.addColorStop(1,'rgba('+colour+',0)');
+    ctx.fillStyle=grad;ctx.fillRect(-1,-1,2,2);ctx.restore();
+  }
   function frame(now){
-    const dt = Math.min(.05, (now - S.last) / 1000); S.last = now; S.t += dt;
+    const dt = reduced ? 0 : clamp((now - S.last) / 1000,0,.05); S.last = now; S.t += dt;
     const t = S.t, gk = gustK(t), windV = w.wind * gk * 6.5;
     const B = S.b, F = S.f, m = [S.k*S.dpr, 0, 0, S.k*S.dpr, S.ox*S.dpr, S.oy*S.dpr];
     for (const c of [B, F]) { c.setTransform(1,0,0,1,0,0); c.clearRect(0, 0, cb.width, cb.height); c.setTransform(...m); }
     for (const c of S.clouds) {
-      c.x += c.v * gk * dt; if (c.x - 60*c.k > 400) c.x = S.vx0 - 70*c.k - R()*40;
-      B.fillStyle = sc.cloudCol; cloudPath(B, c); B.fill();
-      // a darker underside, kept inside the cloud's own outline
-      B.save(); cloudPath(B, c); B.clip(); B.fillStyle = `rgba(0,0,0,${(c.shade * 1.6).toFixed(2)})`; B.fillRect(c.x - 40*c.k, c.y + 1*c.k, 110*c.k, 14*c.k); B.restore();
-      // cloud shadows sliding across the ground on sunny days
-      if (day && w.cloud < 90) { F.fillStyle = 'rgba(0,0,0,.07)'; F.beginPath(); F.ellipse(c.x + 10*c.k + 30, 262 + c.y*.25, 46*c.k, 9*c.k, 0, 0, 6.283); F.fill(); }
+      c.x += c.v * (1+.24*(gk-1)) * dt;
+      if(c.x-120*c.k>400)c.x=S.vx0-120*c.k;
+      B.globalAlpha=c.alpha;
+      B.drawImage(c.art,c.x-120*c.k,c.y-46*c.k,240*c.k,92*c.k);
     }
+    B.globalAlpha=1;
     // birds gliding over on calm days
     F.lineCap = 'round'; F.lineJoin = 'round';
     for (const bd of S.birds) { bd.x += bd.v * dt; if (bd.x > 440) { if (bd.flock) bd.x -= 760; else { bd.x = S.vx0 - 40 - R()*260; bd.y = 55 + R()*60; } }
       const fl = Math.sin(t*9 + bd.ph) * 2.6; F.strokeStyle = 'rgba(30,40,55,.75)'; F.lineWidth = .9;
       F.beginPath(); F.moveTo(bd.x - 4, bd.y - fl); F.quadraticCurveTo(bd.x - 2, bd.y - 1, bd.x, bd.y); F.quadraticCurveTo(bd.x + 2, bd.y - 1, bd.x + 4, bd.y - fl); F.stroke(); }
     // campfire smoke and embers, pushed by the wind
-    if (smoking) { S.smokeT -= dt; if (S.smokeT <= 0) { S.smokeT = sc.burning ? .22 : .7; S.smoke.push({x: FIRE + (R()-.5)*3, y: sc.fy - (sc.burning ? 20 * sc.fireK : 4), r: sc.burning ? 1.4 + .6 * sc.fireK : 2, a: sc.burning ? .2 * (1 + w.cold * .5) : .1, life: 0}); } }
-    // the smoke leans downwind as soon as it leaves the fire; the log is upwind, so it blows away from them, never over them
+    if (smoking) { S.smokeT -= dt; if (S.smokeT <= 0) { S.smokeT = .095; S.smoke.push({x: FIRE + Math.min(8,w.wind*.28)*sc.fireK + (R()-.5)*3, y: sc.fy - 20 * sc.fireK, r: 1.4 + .6 * sc.fireK, a: .2 * (1 + w.cold * .5), life: 0}); } }
+    // the smoke leans downwind as soon as it leaves the fire; the near log sits upwind
     for (let i = S.smoke.length - 1; i >= 0; i--) { const p = S.smoke[i]; p.life += dt; if (p.life > 5.5) { S.smoke.splice(i, 1); continue; }
-      p.x += (4 + windV * .55) * dt; p.y -= (22 - Math.min(9, w.wind * .25)) * dt; p.r += 3 * dt;
-      F.fillStyle = w.night ? `rgba(150,155,170,${(p.a * (1 - p.life/5.5)).toFixed(3)})` : `rgba(215,215,215,${(p.a * (1 - p.life/5.5)).toFixed(3)})`; F.beginPath(); F.arc(p.x, p.y, p.r, 0, 6.283); F.fill(); }
+      p.x += (1 + windV*.22*(1-Math.exp(-p.life*1.3)) + 4*Math.sin(2.6*t-p.life*3.1)) * dt;
+      p.y -= (19 - Math.min(7,w.wind*.2)) * dt;
+      p.r += 3.7 * dt;
+      vapor(F,p.x,p.y,p.r,p.r*1.35,w.night?'165,182,207':'237,233,226',p.a*.49*(1-p.life/5.5));
+    }
     if (sc.burning) { S.emberT -= dt; if (S.emberT <= 0) { S.emberT = .25 + R()*.3; S.embers.push({x: FIRE + (R()-.5)*6, y: sc.fy - 10 * sc.fireK, vx: (R()-.5)*8, vy: -24 - R()*14, life: 0}); } }
     for (let i = S.embers.length - 1; i >= 0; i--) { const e = S.embers[i]; e.life += dt; if (e.life > 1.6) { S.embers.splice(i, 1); continue; }
       e.x += (e.vx + windV * .4) * dt; e.y += e.vy * dt; e.vy += 6 * dt;
@@ -1306,7 +1430,7 @@ function startFx(sc){
     { const brL = 1.5 + bk * 1.7, brC = w.night ? (sc.burning ? '255,214,180' : '196,206,226') : '255,255,255';
       for (let i = S.breath.length - 1; i >= 0; i--) { const p = S.breath[i]; p.life += dt; if (p.life > brL) { S.breath.splice(i, 1); continue; }
         p.vx *= 1 - 1.5*dt; p.x += (p.vx + windV * .5) * dt; p.y += (p.vy - 3.4 * p.life) * dt; p.r += (2.2 + bk * 1.8) * dt;
-        F.fillStyle = `rgba(${brC},${((.09 + bk * .17) * (1 - p.life/brL)).toFixed(3)})`; F.beginPath(); F.arc(p.x, p.y, p.r, 0, 6.283); F.fill(); } }
+        vapor(F,p.x,p.y,p.r,p.r*.8,brC,(.065+bk*.08)*(1-p.life/brL)); } }
     // diamond dust
     for (const p of S.dust) { p.y += p.v * dt; p.x += (windV * .25 + Math.sin(t*.6 + p.ph) * 3) * dt; if (p.y > 250) { p.y = 30; p.x = R()*400; } if (p.x > 404) p.x = S.vx0;
       const a = Math.max(0, Math.sin(t * p.sp + p.ph)) ** 6; if (a < .04) continue;
@@ -1335,7 +1459,7 @@ function startFx(sc){
       const q = p.life / 1.8; F.strokeStyle = `rgba(255,255,255,${(.5 * (1 - q)).toFixed(2)})`; F.lineWidth = .6;
       for (const rr of [1 + q * 8, q > .25 ? (q - .25) * 8 : 0]) if (rr) { F.beginPath(); F.ellipse(p.x, p.y, rr, rr * .28, 0, 0, 6.283); F.stroke(); } }
     for (const fg of S.fogs) { fg.x += fg.v * dt; if (fg.x > 420) fg.x = S.vx0 - fg.wd;
-      F.fillStyle = `rgba(255,255,255,${fg.a})`; F.beginPath(); F.roundRect ? F.roundRect(fg.x, fg.y, fg.wd, fg.h, fg.h/2) : F.rect(fg.x, fg.y, fg.wd, fg.h); F.fill(); }
+      vapor(F,fg.x+fg.wd*.5,fg.y,fg.wd*.64,fg.h*1.35,'220,233,244',fg.a*1.9); }
     for (const l of S.leaves) {
       if (l.v) { l.x += (Math.sin(t*1.4 + l.ph) * 9 + 3 + windV * .9) * dt; l.y += (l.v + Math.cos(t*2 + l.ph) * 4) * dt; l.sp += dt * (2 + w.wind * .15); }
       else { l.x += (40 + windV * 1.3) * dt; l.y += Math.sin(t*3 + l.ph) * 18 * dt + 4*dt; l.sp += dt * 8; }
@@ -1367,7 +1491,7 @@ function startFx(sc){
         if (tt != null && p.y >= tt && py < tt) hit = tt;
         else if (p.y >= landY(p.x, p.z)) hit = landY(p.x, p.z);
         if (hit) { if (S.splash.length < 260) S.splash.push({x: p.x, y: hit, z: p.z, t: 0}); Object.assign(p, newDrop(true)); p.x -= windV / 2; continue; }
-        F.strokeStyle = `rgba(215,235,255,${(.22 + p.z*.4).toFixed(2)})`; F.lineWidth = .5 + p.z*.9;
+        F.strokeStyle = `rgba(215,235,255,${(.12 + p.z*.30).toFixed(2)})`; F.lineWidth = .27 + p.z*.62;
         F.beginPath(); F.moveTo(p.x, p.y); F.lineTo(p.x - vx/p.v*p.len, p.y - p.len); F.stroke();
       }
       for (let i = S.splash.length - 1; i >= 0; i--) { const s = S.splash[i]; if (s.snow) continue; s.t += dt; const life = .28;
@@ -1380,11 +1504,12 @@ function startFx(sc){
       }
     }
     for (const p of S.flakes) {
-      p.x += (windV * .55 + Math.sin(t*1.3 + p.ph) * 9) * dt; p.y += p.v * dt;
+      p.x += (windV * (.18+.24*p.z) + Math.sin(t*.92 + p.ph) * 8) * dt; p.y += p.v * dt;
       const tt = p.z > .4 ? tarpTop(p.x) : null, ly = tt != null && p.y < tt + 4 && p.y >= tt ? tt : (p.y >= landY(p.x, p.z) ? landY(p.x, p.z) : null);
       if (ly != null) { if (S.splash.length < 200) S.splash.push({x: p.x, y: ly, z: p.z, t: 0, snow: p.rad}); Object.assign(p, newFlake(true)); continue; }
       if (p.x > 430) p.x = S.vx0 - 20;
-      F.fillStyle = `rgba(255,255,255,${(.55 + p.z*.4).toFixed(2)})`; F.beginPath(); F.arc(p.x, p.y, p.rad, 0, 6.283); F.fill();
+      if(p.z>.9) vapor(F,p.x,p.y,p.rad*2,p.rad*2,'238,249,255',.26);
+      F.fillStyle = `rgba(255,255,255,${(.26 + p.z*.62).toFixed(2)})`; F.beginPath(); F.arc(p.x, p.y, p.rad, 0, 6.283); F.fill();
     }
     if (S.flakes.length) for (let i = S.splash.length - 1; i >= 0; i--) { const s = S.splash[i]; if (!s.snow) continue; s.t += dt;
       if (s.t > 1.2) { S.splash.splice(i, 1); continue; }
