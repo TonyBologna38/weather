@@ -76,6 +76,7 @@ h2{font-size:14px;font-weight:500;color:var(--soft);margin:0 0 8px}
 .meter em{position:absolute;top:-3px;width:12px;height:12px;border-radius:50%;background:#fff;border:2px solid rgba(0,0,0,.35);margin-left:-6px}
 .foot{color:var(--soft);font-size:13px;text-align:center;margin-top:18px}
 .foot a{color:inherit}
+.saved-reading{margin:10px 0 0;font-weight:500;color:#ffe4aa;text-align:center;font-size:14px}
 .msg{text-align:center;padding:60px 20px;color:var(--soft)}
 .msg button{margin-top:14px;background:#fff;color:#183667;padding:12px 20px;border-radius:999px;font-weight:500}
 /* sheets slide up over a fading backdrop, and slide away again (quicker going out than coming in) */
@@ -235,7 +236,7 @@ const store = {
 let places = store.get('places', []);
 let cur = store.get('cur', 0);
 let unit = store.get('unit', 'F');
-let data = null, loading = false;
+let data = null, loading = false, refreshFailed = false, loadId = 0, retryAfter = 0;
 const reduced = matchMedia('(prefers-reduced-motion: reduce)').matches;
 // inside the Android app: it passes the status and navigation bar sizes (the page draws under them), follows the
 // place on screen for its home-screen widget, and asks the page to close sheets on the back button
@@ -267,14 +268,65 @@ const dow = d => DOW[utcDay(d).getUTCDay()];
 const longDate = d => utcDay(d).toLocaleDateString([], {weekday:'long', month:'short', day:'numeric', timeZone:'UTC'});
 const r = n => Math.round(n);
 const clamp = (v, a, b) => Math.max(a, Math.min(b, v));
-const at = (arr, j) => { const a = Math.floor(j), b = Math.min(arr.length - 1, a + 1), q = j - a; return (arr[a] ?? 0) + ((arr[b] ?? 0) - (arr[a] ?? 0)) * q; };
+// On a chart's private copy, insert the current value between the surrounding
+// hourly samples. Keep the horizontal scale and the original forecast intact.
+function anchor(arr, j, value) {
+  if (j != null && j >= 0 && j <= arr.length-1 && Number.isFinite(value)) {
+    if (Number.isInteger(j)) arr[j] = value;
+    else arr.now = {j, value};
+  }
+}
+function at(arr, j) {
+  const a = Math.floor(j), b = Math.min(arr.length-1, a+1), now = arr.now;
+  if (arr.step) return arr[a] ?? 0;
+  const left = arr[a] ?? 0, right = arr[b] ?? left;
+  if (now && a < now.j && now.j < b) {
+    if (j <= now.j) return left + (now.value-left) * (j-a)/(now.j-a);
+    return now.value + (right-now.value) * (j-now.j)/(b-now.j);
+  }
+  return left + (right-left) * (j-a);
+}
 const compass = deg => ['N','NE','E','SE','S','SW','W','NW'][Math.round(deg/45) % 8];
 const uvWord = u => u < 3 ? 'Low' : u < 6 ? 'Moderate' : u < 8 ? 'High' : u < 11 ? 'Very high' : 'Extreme';
 const aqiWord = a => a <= 50 ? 'Good' : a <= 100 ? 'Moderate' : a <= 150 ? 'Unhealthy for sensitive groups' : a <= 200 ? 'Unhealthy' : a <= 300 ? 'Very unhealthy' : 'Hazardous';
 const mix = (a, b, t) => { const p = h => [1,3,5].map(i => parseInt(h.slice(i,i+2),16)); const A = p(a), B = p(b);
   return '#' + A.map((v,i) => Math.round(v + (B[i]-v)*clamp(t,0,1)).toString(16).padStart(2,'0')).join(''); };
 const setBg = c => { document.documentElement.style.setProperty('--bg', c); $('meta[name=theme-color]').setAttribute('content', c); };
-const sp = () => unit === 'F' ? 'mph' : 'km/h', pu = () => unit === 'F' ? 'in' : 'mm', toMph = v => unit === 'F' ? v : v / 1.609, toF = v => unit === 'F' ? v : v * 9/5 + 32;
+const sp = () => unit === 'F' ? 'mph' : 'km/h', pu = () => unit === 'F' ? 'in' : 'mm', toMph = v => unit === 'F' ? v : v / 1.609344, toF = v => unit === 'F' ? v : v * 9/5 + 32;
+
+// NWS wind chill uses °F and sustained mph. Heat index uses °F and relative humidity.
+// https://www.weather.gov/safety/cold-wind-chill-chart
+// https://www.wpc.ncep.noaa.gov/html/heatindex_equation.shtml
+function feelsLike(temp, speed, rh, fallback) {
+  if (!Number.isFinite(temp)) return fallback ?? null;
+  const t = toF(temp), v = Number.isFinite(speed) && speed >= 0 ? toMph(speed) : null;
+  const fromF = f => unit === 'F' ? f : (f - 32) * 5 / 9;
+  if (t <= 50) {
+    if (v == null) return fallback ?? temp;
+    if (v <= 3) return temp;
+    return fromF(35.74 + .6215*t + (.4275*t - 35.75) * v**.16);
+  }
+  if (t < 78) return temp; // Even saturated air is below the heat index threshold here.
+  if (!Number.isFinite(rh) || rh < 0 || rh > 100) return fallback ?? temp;
+  const simple = .5 * (t + 61 + (t - 68)*1.2 + rh*.094);
+  if ((simple + t)/2 < 80) return temp;
+  let hi = -42.379 + 2.04901523*t + 10.14333127*rh - .22475541*t*rh
+    - .00683783*t*t - .05481717*rh*rh + .00122874*t*t*rh
+    + .00085282*t*rh*rh - .00000199*t*t*rh*rh;
+  if (rh < 13 && t >= 80 && t <= 112) hi -= (13-rh)/4 * Math.sqrt((17-Math.abs(t-95))/17);
+  if (rh > 85 && t >= 80 && t <= 87) hi += (rh-85)/10 * (87-t)/5;
+  return fromF(hi);
+}
+function prepareForecast(d) {
+  const c = d?.current, h = d?.hourly;
+  if (!Number.isFinite(c?.temperature_2m) || !c.time || !h?.time?.length ||
+      !d.daily?.time?.length || d.daily.time[0] !== c.time.slice(0,10) ||
+      (d.current_units?.temperature_2m && d.current_units.temperature_2m !== '°'+unit)) return null;
+  c.apparent_temperature = feelsLike(c.temperature_2m, c.wind_speed_10m, c.relative_humidity_2m, c.apparent_temperature);
+  h.apparent_temperature = h.temperature_2m.map((temp, i) =>
+    feelsLike(temp, h.wind_speed_10m[i], h.relative_humidity_2m[i], h.apparent_temperature?.[i]));
+  return d;
+}
 
 /* ---------- special days: each one dresses the camp up a little differently ---------- */
 const nthDow = (y, m, dw, k) => 1 + ((dw - new Date(Date.UTC(y, m - 1, 1)).getUTCDay() + 7) % 7) + (k - 1) * 7;   // day of the month of the k-th given weekday
@@ -349,7 +401,7 @@ function conditions(d){
   const cloudDef = {clear:8,partly:45,cloudy:95,fog:90,rain:95,snow:95,storm:100}[kind];
   // live extras: the real temperature and dew point, snow already on the ground, rain in the last few hours, smoke in the air
   const H = d.hourly, hi = d._h ?? 0, code = c.weather_code, temp = toF(c.temperature_2m);
-  const dewF = H.dew_point_2m?.[hi] != null ? toF(H.dew_point_2m[hi]) : temp - 8;
+  const dew = c.dew_point_2m ?? H.dew_point_2m?.[hi], dewF = dew != null ? toF(dew) : temp - 8;
   const depthCm = (c.snow_depth ?? 0) * (d.current_units?.snow_depth === 'ft' ? 30.48 : 100);
   let recent = 0; for (let k = 0; k < 3; k++) { const i = hi - k; if (i >= 0 && /rain|storm/.test(wmo(H.weather_code[i])[1])) recent += H.precipitation[i] || 0; }
   // rain since midnight, or over the last 12 hours if that reaches back further (so overnight rain leaves puddles for the morning):
@@ -1356,24 +1408,54 @@ document.addEventListener('visibilitychange', () => { if (!fx) return; if (docum
 
 /* ---------- notes ---------- */
 const note = (ic, text) => `<div class="note"><svg class="ic"><use href="#${ic}"/></svg><div>${esc(text)}</div></div>`;
+// Open-Meteo timestamps precipitation at the END of each interval.
+// A row for 09:00 covers 09:00–10:00, so it takes the amount labeled 10:00.
+function hourIcon(h, k) {
+  const current = h.weather_code[k], next = h.weather_code[k+1];
+  // Only precipitation codes describe the preceding interval. Keep the
+  // instantaneous cloud/fog code unless a wet period starts or ends.
+  const code = next != null && (PREC[next] || PREC[current]) ? next : current;
+  return icon(code, h.is_day[k]);
+}
+function nextPrecipTotal(d) {
+  const m = d.minutely_15, i = m?.time.indexOf(d.current.time) ?? -1;
+  if (i >= 0) {
+    const amounts = m.precipitation.slice(i+1,i+97);
+    if (amounts.length === 96 && amounts.every(Number.isFinite)) return amounts.reduce((a,b)=>a+b,0);
+  }
+  // Shorter offline forecasts only have hourly data. Prorate both partial hours.
+  const fraction = (mins(d.current.time)%60)/60;
+  let total = 0;
+  for (let k=1; k <= (fraction ? 25 : 24); k++) {
+    const amount = d.hourly.precipitation[d._h+k];
+    if (!Number.isFinite(amount)) return null;
+    total += amount * (k === 1 ? 1-fraction : k === 25 ? fraction : 1);
+  }
+  return total;
+}
 function precipNote(d){
-  const H = d.hourly, h = d._h, m = d.minutely_15;
+  const H = d.hourly, m = d.minutely_15, i = m?.time.indexOf(d.current.time) ?? -1;
   const isSnow = code => wmo(code)[1] === 'snow';
-  if (m) {
-    let i = m.time.findIndex(t => t >= d.current.time);
-    if (i >= 0) {
-      if (i > 0) i--;
-      const next = m.time.slice(i, i+9).map((t,k) => [t, m.precipitation[i+k]]);
-      const wet = ([,p]) => p > 0.004, W = isSnow(d.current.weather_code) ? 'Snow' : 'Rain';
-      if (wet(next[0])) { const stop = next.find(x => !wet(x)); return note(W === 'Snow' ? 'i-snow' : 'i-rain', stop ? `${W} now, easing around ${hm(stop[0])}` : `${W} now, continuing for at least 2 hours`); }
-      const start = next.find(wet);
-      if (start) return note(W === 'Snow' ? 'i-snow' : 'i-rain', `${W} starting around ${hm(start[0])}`);
+  if (i >= 0) {
+    const wet = k => (m.precipitation[k] ?? 0) * (unit === 'F' ? 25.4 : 1) >= .1;
+    const end = Math.min(m.time.length-1, i+8);
+    for (let k=i; k<=end; k++) {
+      if (!wet(k)) continue;
+      const snow = isSnow(m.weather_code?.[k] ?? d.current.weather_code);
+      const W = snow ? 'Snow' : 'Rain', ic = snow ? 'i-snow' : 'i-rain';
+      if (k > i) return note(ic, W+' starting around '+hm(m.time[k-1]));
+      for (let j=k+1; j<=end; j++) {
+        if (!wet(j)) return note(ic, j === k+1 ? W+' easing now' : W+' easing around '+hm(m.time[j-1]));
+      }
+      return note(ic, W+' now'+(end-i === 8 ? ', continuing for at least 2 hours' : ''));
     }
   }
-  for (let k = 0; k < 12; k++) {
-    const i = h + k, pp = H.precipitation_probability[i];
-    if (pp >= 40) { const W = isSnow(H.weather_code[i]) ? 'snow' : 'rain';
-      return note(W === 'snow' ? 'i-snow' : 'i-rain', `${pp}% chance of ${W} around ${hh(H.time[i])}`); }
+  for (let k=d._h; k<d._h+12; k++) {
+    const pp = H.precipitation_probability[k+1];
+    if (pp >= 40) {
+      const snow = isSnow(H.weather_code[k+1]);
+      return note(snow ? 'i-snow' : 'i-rain', pp+'% chance of '+(snow ? 'snow' : 'rain')+(k === d._h ? ' this hour' : ' around '+hh(H.time[k])));
+    }
   }
   return '';
 }
@@ -1387,13 +1469,16 @@ function render(){
   if (!d) { stopFx(); $('#app').innerHTML = `<div class="msg" style="padding-top:120px">${loading ? 'Loading the forecast…' : 'Couldn’t load the forecast.<br><button id="retryBtn">Try again</button>'}</div>`; if (!loading) $('#retryBtn').onclick = () => load(true); return; }
   const c = d.current, [word] = wmo(c.weather_code), dl = d.daily;
   const h0 = d.hourly.time.findIndex(t => t.slice(0,13) === c.time.slice(0,13)); d._h = Math.max(0, h0);
-  const hours = d.hourly.time.slice(d._h, d._h + 25).map((t,k) => { const i = d._h + k, pp = d.hourly.precipitation_probability[i];
-    return `<div class="hr${k?'':' on'}"><span class="t">${k ? hh(t) : 'Now'}</span>${icon(d.hourly.weather_code[i], d.hourly.is_day[i])}<small>${pp >= 10 ? pp+'%' : ''}</small><b>${r(k ? d.hourly.temperature_2m[i] : c.temperature_2m)}°</b></div>`; }).join('');
+  const stamp = utcDay(c.time).toLocaleDateString('en-US',{month:'short',day:'numeric',timeZone:'UTC'})+' · '+hm(c.time);
+  const saved = isSaved(d);
+  const hours = d.hourly.time.slice(d._h, d._h + 25).map((t,k) => { const i = d._h + k, pp = d.hourly.precipitation_probability[i+1];
+    return `<div class="hr${k?'':' on'}"><span class="t">${k ? hh(t) : saved ? hm(c.time) : 'Now'}</span>${k ? hourIcon(d.hourly, i) : icon(c.weather_code, c.is_day)}<small>${pp >= 10 ? pp+'%' : ''}</small><b>${r(k ? d.hourly.temperature_2m[i] : c.temperature_2m)}°</b></div>`; }).join('');
   const lo = Math.min(...dl.temperature_2m_min), hi = Math.max(...dl.temperature_2m_max), span = Math.max(1, hi - lo);
   const days = dl.time.map((t,i) => { const a = (dl.temperature_2m_min[i]-lo)/span*100, b = (dl.temperature_2m_max[i]-lo)/span*100, pp = dl.precipitation_probability_max[i];
     const dot = i === 0 ? `<em style="left:${((c.temperature_2m-lo)/span*100).toFixed(1)}%"></em>` : '';
-    return `<button class="day" data-day="${i}" aria-label="${esc(longDate(t))} hourly details"><span class="n">${i ? dow(t) : 'Today'}</span>${icon(dl.weather_code[i])}<span class="pp">${pp >= 20 ? pp+'%' : ''}</span><span class="lo">${r(dl.temperature_2m_min[i])}°</span><span class="track"><i style="left:${a.toFixed(1)}%;width:${Math.max(2,b-a).toFixed(1)}%"></i>${dot}</span><span class="hi">${r(dl.temperature_2m_max[i])}°</span><span class="chev">›</span></button>`; }).join('');
-  const uv = dl.uv_index_max[0] ?? 0, aqi = d.aqi;
+    return `<button class="day" data-day="${i}" aria-label="${esc(longDate(t))} hourly details"><span class="n">${i || isSaved(d) ? dow(t) : 'Today'}</span>${icon(dl.weather_code[i])}<span class="pp">${pp >= 20 ? pp+'%' : ''}</span><span class="lo">${r(dl.temperature_2m_min[i])}°</span><span class="track"><i style="left:${a.toFixed(1)}%;width:${Math.max(2,b-a).toFixed(1)}%"></i>${dot}</span><span class="hi">${r(dl.temperature_2m_max[i])}°</span><span class="chev">›</span></button>`; }).join('');
+  const uv = c.uv_index ?? d.hourly.uv_index?.[d._h], peakUV = dl.uv_index_max[0], aqi = d.aqi;
+  const dew = c.dew_point_2m ?? d.hourly.dew_point_2m[d._h];
   const press = unit === 'F' ? (c.pressure_msl * 0.02953).toFixed(2) + ' inHg' : r(c.pressure_msl) + ' hPa';
   const precipToday = dl.precipitation_sum[0] ?? 0;
   const tile = (key, title, body) => `<button class="tile" data-info="${key}"><h2><span>${title}</span><span class="chev">›</span></h2>${body}</button>`;
@@ -1404,25 +1489,26 @@ function render(){
       <div class="cond">${demo ? 'Preview: ' + esc(demo.p.name) : esc(word)}</div>
       <div class="sub">↑ ${r(dl.temperature_2m_max[0])}° / ↓ ${r(dl.temperature_2m_min[0])}°<br><span class="arrow" style="transform:rotate(${c.wind_direction_10m + 180}deg)">↑</span> Wind ${r(c.wind_speed_10m)} ${sp()} from the ${compass(c.wind_direction_10m)}<br>Feels like ${r(c.apparent_temperature)}°</div></div>
     </section>
+    ${saved ? '<div class="saved-reading" role="status">Saved forecast · '+esc(stamp)+' local time</div>' : ''}
     <div class="cols"><div>
-    <section class="card"><h2>Next 24 hours</h2><div class="hours" tabindex="0" aria-label="Hourly forecast">${hours}</div></section>
+    <section class="card"><h2>${saved ? 'Hourly forecast' : 'Next 24 hours'}</h2><div class="hours" tabindex="0" aria-label="Hourly forecast">${hours}</div></section>
     <section class="card"><h2>10-day forecast · tap a day for its hours</h2><div class="days">${days}</div></section>
     </div><div>
-    ${precipNote(d)}
+    ${saved ? '' : precipNote(d)}
     <div class="tiles">
       ${tile('wind', 'Wind', `<div class="v">${r(c.wind_speed_10m)} <small style="font-size:16px">${sp()}</small></div><div class="d"><span class="arrow" style="transform:rotate(${c.wind_direction_10m+180}deg)">↑</span> From the ${compass(c.wind_direction_10m)} · gusts ${r(c.wind_gusts_10m)}</div>`)}
-      ${tile('humidity', 'Humidity', `<div class="v">${r(c.relative_humidity_2m)}%</div><div class="d">Dew point ${r(d.hourly.dew_point_2m[d._h])}°</div>`)}
-      ${tile('uv', 'UV index', `<div class="v">${r(uv)}</div><div class="meter"><em style="left:${Math.min(100, uv/11*100).toFixed(0)}%"></em></div><div class="d">${uvWord(uv)} today</div>`)}
+      ${tile('humidity', 'Humidity', `<div class="v">${r(c.relative_humidity_2m)}%</div><div class="d">Dew point ${dew == null ? '—' : r(dew)+'°'}</div>`)}
+      ${tile('uv', 'UV index', `<div class="v">${uv == null ? '—' : r(uv)}</div><div class="meter"><em style="left:${Math.min(100, (uv ?? 0)/11*100).toFixed(0)}%"></em></div><div class="d">${uv == null ? 'Unavailable' : uvWord(r(uv))+(saved ? '' : ' now')}${peakUV == null ? '' : ' · Peak '+r(peakUV)}</div>`)}
       ${tile('aqi', 'Air quality', aqi == null ? '<div class="v">—</div><div class="d">Not available here</div>' : `<div class="v">${r(aqi)}</div><div class="meter"><em style="left:${Math.min(100, aqi/300*100).toFixed(0)}%"></em></div><div class="d">${aqiWord(aqi)}</div>`)}
       ${tile('sun', 'Sunrise', `<div class="v">${hm(dl.sunrise[0])}</div><div class="d">Sunset ${hm(dl.sunset[0])}</div>`)}
       ${tile('precip', 'Precipitation', `<div class="v">${precipToday.toFixed(unit === 'F' ? 2 : 1)} <small style="font-size:16px">${pu()}</small></div><div class="d">Expected today · pressure ${press}</div>`)}
     </div></div></div>
-    <div class="foot">Updated ${esc(d._at)} · Weather data by <a href="https://open-meteo.com/" target="_blank" rel="noopener">Open-Meteo</a></div>`;
+    <div class="foot">Conditions for ${esc(stamp)} local time<br>Weather data by <a href="https://open-meteo.com/" target="_blank" rel="noopener">Open-Meteo</a><br>Feels like uses wind chill or heat index when applicable.</div>`;
   startFx(sc);
 }
 
 /* ---------- charts with a touch slider ---------- */
-let chart = null;
+let chart = null, detail = null;
 const chartBlock = legend => `<div class="legend">${legend}</div><div class="hint">Touch and slide across the chart to read any time</div>
   <div class="dchart" id="dwrap"><svg id="dchart"></svg><div class="scrub" id="scrub"><i class="sl"></i><b class="tip"></b></div></div>`;
 const leg = (color, text, style='') => `<span><i style="background:${color};${style}"></i>${text}</span>`;
@@ -1431,7 +1517,7 @@ function drawChart(){
   const ch = chart, W = s.clientWidth, Ht = s.clientHeight, L = 34, R = 10, T = 36, B = 24, n = ch.n;
   let lo, hi;
   if (ch.range) [lo, hi] = ch.range;
-  else if (ch.lines.length) { const all = ch.lines.flatMap(l => l.arr); lo = Math.floor(Math.min(...all)); hi = Math.ceil(Math.max(...all)); if (hi - lo < 6) { hi += 3; lo -= 3; } }
+  else if (ch.lines.length) { const all = ch.lines.flatMap(l => l.arr.now ? l.arr.concat(l.arr.now.value) : l.arr); lo = Math.floor(Math.min(...all)); hi = Math.ceil(Math.max(...all)); if (hi - lo < 6) { hi += 3; lo -= 3; } }
   else { lo = 0; hi = Math.max(ch.bars.max, ...ch.bars.arr); }
   const x = j => L + j * (W - L - R) / Math.max(1, n - 1), y = v => T + (hi - v) / Math.max(1e-6, hi - lo) * (Ht - T - B);
   Object.assign(ch, {x, y, L, R, W});
@@ -1444,7 +1530,11 @@ function drawChart(){
   g += `<text x="${L - 6}" y="${y(hi) + 4}" text-anchor="end">${r(hi)}${u}</text><text x="${L - 6}" y="${y(lo) + 4}" text-anchor="end">${r(lo)}${u}</text>`;
   const step = W < 420 ? 6 : 3;
   for (let j = 0; j < n; j++) if (j % step === 0) g += x(j) > W - 26 ? `<text x="${W - 2}" y="${Ht - 6}" text-anchor="end">${ch.tick(j)}</text>` : `<text x="${x(j).toFixed(1)}" y="${Ht - 6}" text-anchor="middle">${ch.tick(j)}</text>`;
-  for (const l of ch.lines.slice().reverse()) g += `<path d="${l.arr.map((v,j) => `${j ? 'L' : 'M'}${x(j).toFixed(1)} ${y(v).toFixed(1)}`).join('')}" stroke="${l.color}" stroke-width="${l.w ?? 2.4}" ${l.dash ? `stroke-dasharray="${l.dash}"` : ''} fill="none" stroke-linejoin="round" opacity="${l.op ?? 1}"/>`;
+  for (const l of ch.lines.slice().reverse()) {
+    const points = l.arr.flatMap((v,j) => l.arr.step && j ? [[j,l.arr[j-1]], [j,v]] : [[j,v]]);
+    if (l.arr.now) points.splice(Math.ceil(l.arr.now.j), 0, [l.arr.now.j, l.arr.now.value]);
+    g += `<path d="${points.map(([j,v]) => `${j ? 'L' : 'M'}${x(j).toFixed(1)} ${y(v).toFixed(1)}`).join('')}" stroke="${l.color}" stroke-width="${l.w ?? 2.4}" ${l.dash ? `stroke-dasharray="${l.dash}"` : ''} fill="none" stroke-linejoin="round" opacity="${l.op ?? 1}"/>`;
+  }
   s.innerHTML = g;
 }
 // the slider: it rests on the current time and always shows. Touch and it jumps to your finger and follows it;
@@ -1510,38 +1600,47 @@ dayRO.observe($('#daySheet .panel'));
 function openDay(i){
   const d = data; if (!d) return;
   const dl = d.daily, H = d.hourly, date = dl.time[i];
+  detail = {date};
   const own = H.time.map((t,k) => t.startsWith(date) ? k : -1).filter(k => k >= 0);
   // the chart runs 0000 to 0000: add the next midnight when the forecast has it
   const idx = own.concat(own.length && own[own.length - 1] + 1 < H.time.length ? [own[own.length - 1] + 1] : []);
   const dec = unit === 'F' ? 2 : 1, nowKey = d.current.time.slice(0,13);
   const shortDate = longDate(date).split(', ').slice(1).join(', ');
-  const t = idx.map(k => H.temperature_2m[k]), f = idx.map(k => H.apparent_temperature[k]), pp = idx.map(k => H.precipitation_probability[k]), am = idx.map(k => H.precipitation[k] || 0);
+  const t = idx.map(k => H.temperature_2m[k]), f = idx.map(k => H.apparent_temperature[k]), pp = idx.map(k => H.precipitation_probability[k+1] ?? null), am = idx.map(k => H.precipitation[k+1] ?? 0);
+  const restJ = i === 0 ? mins(d.current.time)/60 : null;
+  anchor(t, restJ, d.current.temperature_2m);
+  anchor(f, restJ, d.current.apparent_temperature);
   // rain amount, left out when it rounds to nothing
   const rainAmt = v => +v.toFixed(dec) > 0 ? " · " + v.toFixed(dec) + " " + pu() : "";
   // the list skips hours already gone; the chart still has them
-  const rows = own.filter(k => H.time[k].slice(0,13) >= nowKey).map(k => { const tm = H.time[k], p = H.precipitation_probability[k], amt = H.precipitation[k];
-    const cls = tm.slice(0,13) === nowKey ? ' nowrow' : '';
-    return `<div class="hrow${cls}"><span>${tm.slice(0,13) === nowKey ? 'Now' : hh(tm)}</span>${icon(H.weather_code[k], H.is_day[k])}<b style="font-weight:500">${r(H.temperature_2m[k])}°</b><span class="fl">${r(H.apparent_temperature[k])}°</span><span class="rn">${p}%${rainAmt(amt || 0)}</span></div>`; }).join('');
-  // will it rain here? the stretch of hours still to come with a 40%+ chance
-  const wetK = own.filter(k => H.time[k].slice(0,13) >= nowKey && H.precipitation_probability[k] >= 40), here = esc(places[cur]?.name || 'here');
-  const rainLine = `<div class="tip2">${wetK.length ? `Rain likely in ${here} from about ${hh(H.time[wetK[0]])} to ${hh(H.time[wetK[wetK.length - 1]].slice(0,11) + String(+H.time[wetK[wetK.length - 1]].slice(11,13) + 1).padStart(2, '0'))}, up to ${Math.max(...wetK.map(k => H.precipitation_probability[k]))}% chance.` : `No rain expected in ${here}${i === 0 ? ' for the rest of today' : ''}.`}</div>`;
-  openPanel(i === 0 ? 'Today, ' + shortDate : i === 1 ? 'Tomorrow, ' + shortDate : longDate(date), `
+  const rows = own.filter(k => H.time[k].slice(0,13) >= nowKey).map(k => { const tm = H.time[k], p = H.precipitation_probability[k+1], amt = H.precipitation[k+1];
+    const now = k === d._h, cls = now ? ' nowrow' : '';
+    return `<div class="hrow${cls}"><span>${now ? (isSaved(d) ? hm(d.current.time) : 'Now') : hh(tm)}</span>${now ? icon(d.current.weather_code,d.current.is_day) : hourIcon(H, k)}<b style="font-weight:500">${r(now ? d.current.temperature_2m : H.temperature_2m[k])}°</b><span class="fl">${r(now ? d.current.apparent_temperature : H.apparent_temperature[k])}°</span><span class="rn">${p == null ? '—' : p+'%'}${rainAmt(amt || 0)}</span></div>`; }).join('');
+  // A single peak doesn't imply continuous rain between scattered showers.
+  const chances = own.filter(k => k >= d._h && Number.isFinite(H.precipitation_probability[k+1]));
+  const best = chances.reduce((a,k) => a == null || H.precipitation_probability[k+1] > H.precipitation_probability[a+1] ? k : a, null);
+  const peakChance = best == null ? null : H.precipitation_probability[best+1];
+  const when = best === d._h && !isSaved(d) ? 'this hour' : best == null ? '' : 'around '+hh(H.time[best]);
+  const rainLine = peakChance == null ? '' : '<div class="tip2">'+(peakChance === 0
+    ? 'Precipitation chance is 0% for the hours shown.'
+    : 'Precipitation chance peaks at '+peakChance+'% '+when+'.')+'</div>';
+  openPanel(isSaved(d) ? longDate(date) : i === 0 ? 'Today, ' + shortDate : i === 1 ? 'Tomorrow, ' + shortDate : longDate(date), `
     <div class="dsum">${icon(dl.weather_code[i])}<div><b>${esc(wmo(dl.weather_code[i])[0])}</b><span>High ${r(dl.temperature_2m_max[i])}° · Low ${r(dl.temperature_2m_min[i])}°</span></div></div>
     <div class="facts">
-      <div class="fact"><small>Rain chance</small><b>${dl.precipitation_probability_max[i] ?? 0}%</b></div>
-      <div class="fact"><small>Rain total</small><b>${(dl.precipitation_sum[i] ?? 0).toFixed(dec)} ${pu()}</b></div>
+      <div class="fact"><small>Precip. chance</small><b>${dl.precipitation_probability_max[i] ?? 0}%</b></div>
+      <div class="fact"><small>Precip. total</small><b>${(dl.precipitation_sum[i] ?? 0).toFixed(dec)} ${pu()}</b></div>
       <div class="fact"><small>Wind up to</small><b>${r(dl.wind_speed_10m_max[i])} ${sp()}</b></div>
       <div class="fact"><small>UV index</small><b>${r(dl.uv_index_max[i] ?? 0)} · ${uvWord(dl.uv_index_max[i] ?? 0)}</b></div>
       <div class="fact"><small>Sunrise</small><b>${hm(dl.sunrise[i])}</b></div>
       <div class="fact"><small>Sunset</small><b>${hm(dl.sunset[i])}</b></div>
     </div>
     ${rainLine}
-    ${chartBlock(leg('var(--warm)', 'Temperature') + leg('repeating-linear-gradient(90deg,#fff 0 4px,transparent 4px 7px)', 'Feels like') + leg('var(--cold)', 'Rain chance', 'height:8px'))}
-    <div class="hrow head"><span>Time</span><span></span><span>Temp</span><span>Feels</span><span>Rain</span></div>
+    ${chartBlock(leg('var(--warm)', 'Temperature') + leg('repeating-linear-gradient(90deg,#fff 0 4px,transparent 4px 7px)', 'Feels like') + leg('var(--cold)', 'Precip. chance', 'height:8px'))}
+    <div class="hrow head"><span>Time</span><span></span><span>Temp</span><span>Feels</span><span>Precip.</span></div>
     ${rows}`,
     {n: idx.length, unit: '°', lines: [{arr: t, color: '#ffb347', w: 2.6}, {arr: f, color: '#ffffff', w: 1.8, dash: '4 3', op: .85, dotColor: '#0b1430'}],
-     bars: {arr: pp, max: 100, color: '#8fd3ff'}, tick: j => hh(H.time[idx[j]]), restJ: i === 0 ? mins(d.current.time) / 60 : null,
-     tip: j => `${clock(j * 60)} &nbsp;${r(at(t, j))}°<br><span>feels ${r(at(f, j))}°${at(pp, j) >= 5 || am[Math.round(j)] > 0 ? ' · rain ' + r(at(pp, j)) + '%' : ''}${rainAmt(am[Math.round(j)] ?? 0)}</span>`});
+     bars: {arr: pp, max: 100, color: '#8fd3ff'}, tick: j => hh(H.time[idx[j]]), restJ,
+     tip: j => `${clock(j * 60)} &nbsp;${r(at(t, j))}°<br><span>feels ${r(at(f, j))}°${pp[Math.floor(j)] >= 5 || am[Math.floor(j)] > 0 ? ' · precip. ' + r(pp[Math.floor(j)]) + '%' : ''}${rainAmt(am[Math.floor(j)] ?? 0)}</span>`});
 }
 
 /* ---------- more about each tile ---------- */
@@ -1554,12 +1653,15 @@ const beaufort = mph => BEAUFORT.find(([m]) => mph < m);
 function next24(d){ const idx = []; for (let k = d._h; k < Math.min(d.hourly.time.length, d._h + 25); k++) idx.push(k); return idx; }
 function openInfo(key){
   const d = data; if (!d) return;
+  detail = {key};
   const c = d.current, H = d.hourly, dl = d.daily, dec = unit === 'F' ? 2 : 1;
   const idx = next24(d), m0 = mins(H.time[idx[0]]), restJ = (mins(c.time) - m0) / 60;
   const tick = j => hh(H.time[idx[j]]), tm = j => clock(m0 + j * 60);
   const pick = name => idx.map(k => H[name]?.[k] ?? 0);
   if (key === 'wind') {
     const ws = pick('wind_speed_10m'), gs = pick('wind_gusts_10m'), dir = pick('wind_direction_10m');
+    anchor(ws, restJ, c.wind_speed_10m);
+    anchor(gs, restJ, c.wind_gusts_10m);
     const [, name, desc] = beaufort(toMph(c.wind_speed_10m));
     openPanel('Wind', `<div class="big">${r(c.wind_speed_10m)} <small style="font-size:20px">${sp()}</small></div>
       <p class="lede">${esc(name)} from the ${compass(c.wind_direction_10m)} (${r(c.wind_direction_10m)}°), gusting to ${r(c.wind_gusts_10m)} ${sp()}</p>
@@ -1567,14 +1669,16 @@ function openInfo(key){
       <div class="facts"><div class="fact"><small>Strongest today</small><b>${r(dl.wind_speed_10m_max[0])} ${sp()}</b></div><div class="fact"><small>Top gust today</small><b>${r(dl.wind_gusts_10m_max?.[0] ?? c.wind_gusts_10m)} ${sp()}</b></div><div class="fact"><small>Mostly from</small><b>${compass(dl.wind_direction_10m_dominant?.[0] ?? c.wind_direction_10m)}</b></div></div>
       ${chartBlock(leg('#8fd3ff', 'Wind') + leg('repeating-linear-gradient(90deg,#fff 0 4px,transparent 4px 7px)', 'Gusts'))}`,
       {n: idx.length, unit: '', range: [0, Math.max(10, Math.ceil(Math.max(...gs, ...ws) / 5) * 5)], lines: [{arr: ws, color: '#8fd3ff', w: 2.6}, {arr: gs, color: '#ffffff', w: 1.6, dash: '4 3', op: .8, dotColor: '#0b1430'}],
-       tick, restJ, tip: j => `${tm(j)} &nbsp;${r(at(ws, j))} ${sp()} <span>· gusts ${r(at(gs, j))} · from ${compass(dir[Math.round(j)])}</span>`});
+       tick, restJ, tip: j => `${tm(j)} &nbsp;${r(at(ws, j))} ${sp()} <span>· gusts ${r(at(gs, j))} · from ${compass(j === restJ ? c.wind_direction_10m : dir[Math.round(j)])}</span>`});
   }
   if (key === 'humidity') {
-    const rh = pick('relative_humidity_2m'), dp = pick('dew_point_2m'), dpF = toF(H.dew_point_2m[d._h]);
+    const rh = pick('relative_humidity_2m'), dp = pick('dew_point_2m'), dew = c.dew_point_2m ?? H.dew_point_2m[d._h], dpF = toF(dew);
+    anchor(rh, restJ, c.relative_humidity_2m);
+    anchor(dp, restJ, c.dew_point_2m);
     const comfort = dpF < 50 ? 'Dry and comfortable' : dpF < 60 ? 'Comfortable' : dpF < 65 ? 'A little sticky' : dpF < 70 ? 'Muggy' : 'Oppressive';
     const today = H.time.map((t,k) => t.startsWith(dl.time[0]) ? H.relative_humidity_2m[k] : null).filter(v => v != null);
     openPanel('Humidity', `<div class="big">${r(c.relative_humidity_2m)}%</div>
-      <p class="lede">Dew point ${r(H.dew_point_2m[d._h])}° · ${comfort}</p>
+      <p class="lede">${dew == null ? 'Dew point unavailable' : 'Dew point '+r(dew)+'° · '+comfort}</p>
       <div class="tip2">The dew point is the better guide to how sticky it feels: under 55°F feels fresh, 60°F gets sticky, and over 65°F feels muggy.</div>
       <div class="facts"><div class="fact"><small>Today's low</small><b>${r(Math.min(...today))}%</b></div><div class="fact"><small>Today's high</small><b>${r(Math.max(...today))}%</b></div><div class="fact"><small>Feels like</small><b>${r(c.apparent_temperature)}°</b></div></div>
       ${chartBlock(leg('#8fd3ff', 'Humidity'))}`,
@@ -1583,10 +1687,12 @@ function openInfo(key){
   }
   if (key === 'uv') {
     const tday = H.time.map((t,k) => t.startsWith(dl.time[0]) ? k : -1).filter(k => k >= 0), tidx = tday.concat(tday.length ? [tday[tday.length - 1] + 1] : []), uv = tidx.map(k => H.uv_index?.[k] ?? 0);
+    const currentUV = c.uv_index ?? H.uv_index?.[d._h];
+    anchor(uv, mins(c.time)/60, currentUV);
     const peak = Math.max(...uv), pk = uv.indexOf(peak), hi3 = uv.map((v,j) => v >= 3 ? j : -1).filter(j => j >= 0);
     const advice = peak < 3 ? 'Low all day. No special protection needed.' : peak < 6 ? 'Wear sunglasses and sunscreen if you are out for long around midday.' : peak < 8 ? 'Cover up, wear a hat and sunscreen, and look for shade around midday.' : 'Strong sun. Avoid long midday exposure, and reapply sunscreen every 2 hours.';
-    openPanel('UV index', `<div class="big">${r(H.uv_index?.[d._h] ?? 0)}</div>
-      <p class="lede">${uvWord(H.uv_index?.[d._h] ?? 0)} right now · peaks at ${r(peak)} around ${hh(H.time[tidx[pk]])}</p>
+    openPanel('UV index', `<div class="big">${currentUV == null ? '—' : r(currentUV)}</div>
+      <p class="lede">${currentUV == null ? 'Unavailable' : uvWord(r(currentUV))} right now · peaks at ${r(peak)} around ${hh(H.time[tidx[pk]])}</p>
       <div class="tip2">${hi3.length ? `Protection needed from about ${hh(H.time[tidx[hi3[0]]])} to ${hh(H.time[tidx[hi3[hi3.length-1]]])}. ` : ''}${advice}</div>
       ${chartBlock(leg('#ffd60a', 'UV index', 'height:8px'))}`,
       {n: tidx.length, unit: '', lines: [], bars: {arr: uv, max: 11, color: '#ffd60a', op: .7}, tick: j => hh(H.time[tidx[j]]),
@@ -1616,57 +1722,105 @@ function openInfo(key){
     const arc = `<svg class="arc" viewBox="0 0 340 140" aria-label="Sun position today"><path d="M30 112Q170 -64 310 112" stroke="rgba(255,255,255,.35)" stroke-width="2" stroke-dasharray="4 4" fill="none"/>
       <path d="M10 112H330" stroke="rgba(255,255,255,.4)"/>${up ? `<circle cx="${ax.toFixed(1)}" cy="${ay.toFixed(1)}" r="16" fill="#ffd65a" opacity=".25"/><circle cx="${ax.toFixed(1)}" cy="${ay.toFixed(1)}" r="8" fill="#ffd65a"/>` : ''}
       <text x="30" y="132" text-anchor="middle">${hm(dl.sunrise[0])}</text><text x="310" y="132" text-anchor="middle">${hm(dl.sunset[0])}</text></svg>`;
-    const rows = dl.time.map((t, i) => `<div class="trow"><span>${i ? dow(t) : 'Today'}</span><span>${hm(dl.sunrise[i])}</span><span>${hm(dl.sunset[i])}</span><span>${dl.daylight_duration ? fmtDur(dl.daylight_duration[i]) : ''}</span></div>`).join('');
+    const rows = dl.time.map((t, i) => `<div class="trow"><span>${i || isSaved(d) ? dow(t) : 'Today'}</span><span>${hm(dl.sunrise[i])}</span><span>${hm(dl.sunset[i])}</span><span>${dl.daylight_duration ? fmtDur(dl.daylight_duration[i]) : ''}</span></div>`).join('');
     openPanel('Sunrise and sunset', `${arc}
       <div class="facts"><div class="fact"><small>Daylight</small><b>${fmtDur(dur)}</b></div><div class="fact"><small>First light</small><b>about ${clock(sr - 27)}</b></div><div class="fact"><small>Golden hour</small><b>${clock(ss - 60)}</b></div></div>
       <div class="tip2">${up ? `${fmtDur((ss - now) * 60)} of daylight left today.` : now < sr ? `Sunrise in ${fmtDur((sr - now) * 60)}.` : 'The sun has set.'}${diff != null ? ` Tomorrow has ${Math.abs(diff)} min ${diff >= 0 ? 'more' : 'less'} daylight.` : ''}</div>
       <div class="trow head"><span>Day</span><span>Sunrise</span><span>Sunset</span><span>Daylight</span></div>${rows}`);
   }
   if (key === 'precip') {
-    const amt = pick('precipitation'), pp = pick('precipitation_probability'), tot24 = amt.reduce((a, b) => a + b, 0);
-    const firstWet = idx.findIndex(k => H.precipitation_probability[k] >= 40);
-    const rows = dl.time.map((t, i) => `<div class="trow"><span>${i ? dow(t) : 'Today'}</span><span>${icon(dl.weather_code[i])}</span><span>${dl.precipitation_probability_max[i] ?? 0}%</span><span>${(dl.precipitation_sum[i] ?? 0).toFixed(dec)} ${pu()}</span></div>`).join('');
+    const amt = idx.map(k=>H.precipitation[k+1] ?? 0), pp = idx.map(k=>H.precipitation_probability[k+1] ?? 0);
+    pp.step = true; // hourly probabilities hold for the entire interval
+    const tot24 = nextPrecipTotal(d), firstWet = pp.slice(0,24).findIndex(v => v >= 40);
+    const rows = dl.time.map((t, i) => `<div class="trow"><span>${i || isSaved(d) ? dow(t) : 'Today'}</span><span>${icon(dl.weather_code[i])}</span><span>${dl.precipitation_probability_max[i] ?? 0}%</span><span>${(dl.precipitation_sum[i] ?? 0).toFixed(dec)} ${pu()}</span></div>`).join('');
     openPanel('Precipitation', `<div class="big">${(dl.precipitation_sum[0] ?? 0).toFixed(dec)} <small style="font-size:20px">${pu()}</small></div>
-      <p class="lede">Expected today · ${tot24.toFixed(dec)} ${pu()} in the next 24 hours</p>
-      ${firstWet >= 0 ? `<div class="tip2">Best chance of rain starts around ${hh(H.time[idx[firstWet]])}.</div>` : ''}
+      <p class="lede">Expected today${tot24 == null ? '' : ' · Next 24 hours '+tot24.toFixed(dec)+' '+pu()}</p>
+      ${firstWet >= 0 ? `<div class="tip2">${pp[firstWet]}% chance of precipitation ${firstWet === 0 ? 'this hour' : 'around '+hh(H.time[idx[firstWet]])}.</div>` : ''}
       ${chartBlock(leg('#8fd3ff', 'Amount', 'height:8px') + leg('#ffffff', 'Chance'))}
       <div class="trow head"><span>Day</span><span></span><span>Chance</span><span>Total</span></div>${rows}`,
       {n: idx.length, unit: '%', range: [0, 100], lines: [{arr: pp, color: '#ffffff', w: 1.8, op: .9, dotColor: '#0b1430'}], bars: {arr: amt, max: unit === 'F' ? .1 : 2.5, color: '#8fd3ff', op: .7}, tick, restJ,
-       tip: j => `${tm(j)} &nbsp;${r(at(pp, j))}% <span>· ${at(amt, j).toFixed(dec)} ${pu()}</span>`});
+       tip: j => `${tm(j)} &nbsp;${r(pp[Math.floor(j)])}% <span>· ${amt[Math.floor(j)].toFixed(dec)} ${pu()}</span>`});
   }
 }
 
 /* ---------- loading ---------- */
+// Forecast timestamps are local to the selected place, not the phone.
+const minute = 60000;
+function validAt(d) {
+  if (d.utc_offset_seconds == null) return d._ms;
+  return Date.parse(d.current.time+'Z') - d.utc_offset_seconds*1000;
+}
+function isSaved(d) {
+  return refreshFailed || Date.now() - validAt(d) >= 30*minute;
+}
+function due(d) {
+  // Check just after the next model interval, with a minimum gap if the feed lags.
+  const interval = (d.current.interval || 900)*1000;
+  return !d._ms || Date.now() >= Math.max(d._ms + 2*minute, Math.min(d._ms + 15*minute, validAt(d) + interval + 30000));
+}
+async function fetchJSON(url, timeout) {
+  const controller = new AbortController(), timer = setTimeout(()=>controller.abort(), timeout);
+  try {
+    const response = await fetch(url, {cache:'no-store', signal:controller.signal});
+    if (!response.ok) throw new Error('Weather request failed (' + response.status + ')');
+    return await response.json();
+  } finally { clearTimeout(timer); }
+}
+function refreshDetail() {
+  if (!data || !detail) return;
+  const panel = $('#daySheet .panel'), y = panel.scrollTop;
+  if (detail.key) openInfo(detail.key);
+  else {
+    const i = data.daily.time.indexOf(detail.date);
+    if (i < 0) return closeDay();
+    openDay(i);
+  }
+  panel.scrollTop = y;
+}
 async function load(force){
+  const id = ++loadId;
+  loading = refreshFailed = false;
+  retryAfter = 0;
+  $('#refIc').classList.remove('spin');
   const p = places[cur]; if (!p) return render();
   const key = `data7.${p.lat},${p.lon},${unit}`;
   try { for (const k of Object.keys(localStorage)) if (/^wx\.data[1-6]\./.test(k)) localStorage.removeItem(k); } catch {}   // forecasts saved by older versions
-  const cached = store.get(key, null);
-  if (cached && !force && Date.now() - cached._ms < 10*60*1000) { data = cached; return render(); }
-  if (cached) { data = cached; render(); }
+  if (!data) {
+    try { data = prepareForecast(store.get(key, null)); } catch { data = null; }
+    if (data) render();
+  }
+  if (data && !force && !due(data)) return;
   loading = true; $('#refIc').classList.add('spin'); if (!data) render();
   const u = unit === 'F' ? '&temperature_unit=fahrenheit&wind_speed_unit=mph&precipitation_unit=inch' : '&wind_speed_unit=kmh';
   const url = `https://api.open-meteo.com/v1/forecast?latitude=${p.lat}&longitude=${p.lon}${u}&timezone=auto&forecast_days=10&past_days=1`
-    + '&current=temperature_2m,relative_humidity_2m,apparent_temperature,is_day,precipitation,weather_code,cloud_cover,wind_speed_10m,wind_direction_10m,wind_gusts_10m,pressure_msl,snow_depth'
+    + '&current=temperature_2m,relative_humidity_2m,dew_point_2m,uv_index,apparent_temperature,is_day,precipitation,weather_code,cloud_cover,wind_speed_10m,wind_direction_10m,wind_gusts_10m,pressure_msl,snow_depth'
     + '&hourly=temperature_2m,apparent_temperature,precipitation_probability,precipitation,weather_code,is_day,dew_point_2m,relative_humidity_2m,wind_speed_10m,wind_gusts_10m,wind_direction_10m,uv_index'
     + '&daily=weather_code,temperature_2m_max,temperature_2m_min,sunrise,sunset,uv_index_max,precipitation_probability_max,precipitation_sum,wind_speed_10m_max,wind_gusts_10m_max,wind_direction_10m_dominant,daylight_duration'
-    + '&minutely_15=precipitation&forecast_minutely_15=12';
+    + '&minutely_15=precipitation,weather_code&forecast_minutely_15=97';
   try {
     const [w, a] = await Promise.all([
-      fetch(url).then(x => { if (!x.ok) throw new Error(x.status); return x.json(); }),
-      fetch(`https://air-quality-api.open-meteo.com/v1/air-quality?latitude=${p.lat}&longitude=${p.lon}&current=us_aqi,pm2_5,pm10,ozone,nitrogen_dioxide&hourly=us_aqi&timezone=auto&forecast_days=2`).then(x => x.json()).catch(() => null)
+      fetchJSON(url, 12000),
+      fetchJSON(`https://air-quality-api.open-meteo.com/v1/air-quality?latitude=${p.lat}&longitude=${p.lon}&current=us_aqi,pm2_5,pm10,ozone,nitrogen_dioxide&hourly=us_aqi&timezone=auto&forecast_days=2`, 4500).catch(() => null)
     ]);
+    if (id !== loadId) return;
     // yesterday is fetched only for the puddles: keep its rain aside, then drop it so today is still the first day and hour
-    const t0 = w.hourly.time.findIndex(t => t.slice(0,10) === w.daily.time[1]);
+    const today = w.current.time.slice(0,10), day0 = w.daily.time.indexOf(today);
+    const t0 = w.hourly.time.findIndex(t => t.startsWith(today));
+    if (t0 < 0 || day0 < 0) throw new Error('Forecast does not include the current date');
     if (t0 > 0) { w._pastP = w.hourly.precipitation.slice(0, t0); w._pastT = w.hourly.temperature_2m.slice(0, t0);
-      for (const k in w.hourly) w.hourly[k] = w.hourly[k].slice(t0); for (const k in w.daily) w.daily[k] = w.daily[k].slice(1); }
+      for (const k in w.hourly) w.hourly[k] = w.hourly[k].slice(t0); }
+    if (day0) for (const k in w.daily) w.daily[k] = w.daily[k].slice(day0);
     w.aqi = a?.current?.us_aqi ?? null; w.aq = a;
-    const t = new Date(); w._ms = t.getTime();
-    w._at = String(t.getHours()).padStart(2,'0') + ':' + String(t.getMinutes()).padStart(2,'0');
+    w._ms = Date.now();
+    if (!prepareForecast(w) || (data && validAt(w) < validAt(data))) throw new Error('Incomplete or older forecast');
     data = w; store.set(key, w);
     if (app) try { app.refresh(); } catch {}   // the widget picks up the fresh forecast too
-  } catch (e) { /* keep whatever we had */ }
-  loading = false; $('#refIc').classList.remove('spin'); render();
+  } catch {
+    if (id !== loadId) return;
+    refreshFailed = true;
+    retryAfter = Date.now() + 2*minute;
+  }
+  loading = false; $('#refIc').classList.remove('spin'); render(); refreshDetail();
 }
 
 /* ---------- places ---------- */
@@ -1681,7 +1835,7 @@ function drawSaved(){
 }
 function openSheet(){ drawSaved(); $('#results').innerHTML = ''; $('#q').value = ''; $('#sheet').classList.add('open'); setTimeout(() => $('#q').focus({preventScroll: true}), 60); }
 function closeSheet(){ $('#sheet').classList.remove('open'); }
-function closeDay(){ $('#daySheet').classList.remove('open'); chart = null; }
+function closeDay(){ $('#daySheet').classList.remove('open'); chart = null; detail = null; }
 // swipe a sheet down to close it: from anywhere once it is scrolled to the top, or from its header at any time.
 // It follows the finger, then either slides away (dragged far enough or flicked) or springs back.
 function swipeToClose(sheet, close){
@@ -1746,7 +1900,13 @@ $('#saved').onclick = e => {
 };
 $('#unitBtn').onclick = () => { unit = unit === 'F' ? 'C' : 'F'; store.set('unit', unit); data = null; closeDay(); load(); };
 $('#refreshBtn').onclick = () => load(true);
-document.addEventListener('visibilitychange', () => { if (!document.hidden && data && Date.now() - data._ms > 10*60*1000) load(true); });
+function refreshIfDue() {
+  if (document.hidden || loading || !places[cur] || Date.now() < retryAfter) return;
+  if (!data || refreshFailed || due(data)) load(true);
+}
+document.addEventListener('visibilitychange', refreshIfDue);
+window.addEventListener('online', () => { retryAfter = 0; refreshIfDue(); });
+setInterval(refreshIfDue, minute);
 
 // weather presets, used by the scene test hooks below
 const PV = [
